@@ -1759,7 +1759,17 @@
           el.textContent = `${state.battle.timerSec}秒`;
           if (state.battle.timerSec <= 5 && state.battle.timerSec > 0) { el.classList.add('text-red-500', 'animate-pulse'); AudioEngine.se('tick', true); }
         }
-        if (state.battle.timerSec === 0) { stopBattleTimer(); AudioEngine.se('timeup'); showToast('⏰ 時間切れ！', 'danger'); }
+        if (state.battle.timerSec === 0) {
+          stopBattleTimer(); AudioEngine.se('timeup');
+          const b = state.battle;
+          if (b.currentQuest && b.questPhase === 'open') {
+            b.questPhase = 'answer'; saveState(); render();
+            showToast(`⏰ 時間切れ！正解は「${b.currentQuest.answer}」`, 'danger');
+            setTimeout(() => { if (state.battle?.questPhase === 'answer') onWrongButtonClicked(); }, 2800);
+          } else {
+            showToast('⏰ 時間切れ！', 'danger');
+          }
+        }
       }, 1000);
     }
     function stopBattleTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } if (state.battle) state.battle.timerRunning = false; }
