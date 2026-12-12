@@ -1460,10 +1460,12 @@
       el.className = `px-3.5 py-2 rounded-xl border-2 shadow-2xl text-xs font-bold text-center fade-in pointer-events-auto ${cols[type] || cols.info}`;
       el.textContent = msg;
       c.appendChild(el);
+      if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'toast', msg, kind: type });
       setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3000);
     }
-    function openModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal-root').classList.remove('hidden'); }
+    function openModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal-root').classList.remove('hidden'); if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'modal', html }); }
     function closeModal() {
+      if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'closeModal' });
       document.getElementById('modal-root').classList.add('hidden');
       document.getElementById('modal-content').innerHTML = '';
       Engine3D.showPortalVortex(false);
@@ -2459,6 +2461,11 @@
       badge.style.display = syncRole ? 'block' : 'none';
       if (msg) showToast(msg, 'info');
     }
+    function syncSendEvent(obj) {
+      if (syncRole !== 'host' || !syncConns.length) return;
+      const payload = JSON.stringify(obj);
+      syncConns.forEach(c => { try { c.send(payload); } catch (e) {} });
+    }
     function syncBroadcast() {
       if (syncRole !== 'host' || !syncConns.length) return;
       clearTimeout(syncTimer);
@@ -2501,6 +2508,10 @@
         conn.on('data', raw => {
           try { const m = JSON.parse(raw);
             if (m.type === 'state') { state = m.state; render(); if (typeof syncBgm === 'function') syncBgm(); }
+            if (m.type === 'toast') showToast(m.msg, m.kind);
+            if (m.type === 'modal') openModal(m.html);
+            if (m.type === 'closeModal') closeModal();
+            if (m.type === 'se') AudioEngine.se(m.name);
           } catch (e) {}
         });
         conn.on('close', () => { syncRole = null; syncSetStatus('接続が切れました'); });
