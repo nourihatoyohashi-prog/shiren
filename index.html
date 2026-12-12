@@ -426,14 +426,31 @@
         this.stopLoop();
         if (!this.ctx || !state.bgmOn) return;
         this.step = 0;
-        const floorShift = [1.0, 0.944, 1.06, 0.89][(state.floor || 1) - 1] || 1.0;
 
         const tracks = {
-          dungeon: {
+          dungeon1: { // 迷いの森：明るい三角波・ゆったり
             ms: 340,
             mel: [220, 261.6, 329.6, 293.7, 220, 261.6, 392, 329.6, 196, 246.9, 293.7, 261.6, 174.6, 220, 261.6, 329.6],
             bass: [110, 0, 0, 0, 110, 0, 0, 0, 98, 0, 0, 0, 87.3, 0, 98, 0],
-            wave: 'triangle', bWave: 'sine', mult: floorShift
+            wave: 'triangle', bWave: 'sine', mult: 1.0
+          },
+          dungeon2: { // 結晶洞窟：サイン波の澄んだ響き・低音
+            ms: 390,
+            mel: [164.8, 0, 246.9, 0, 329.6, 0, 246.9, 0, 146.8, 0, 220, 0, 293.7, 0, 220, 0],
+            bass: [82.4, 0, 0, 0, 73.4, 0, 0, 0, 65.4, 0, 0, 0, 73.4, 0, 0, 0],
+            wave: 'sine', bWave: 'sine', mult: 1.0
+          },
+          dungeon3: { // 天空遺跡：軽やかな四角波・速め
+            ms: 270,
+            mel: [523.3, 587.3, 659.3, 784, 659.3, 587.3, 523.3, 440, 493.9, 587.3, 659.3, 880, 784, 659.3, 587.3, 523.3],
+            bass: [130.8, 0, 196, 0, 110, 0, 164.8, 0, 123.5, 0, 185, 0, 130.8, 0, 196, 0],
+            wave: 'square', bWave: 'triangle', mult: 1.0
+          },
+          dungeon4: { // 魔王城：重いノコギリ波・半音階
+            ms: 320,
+            mel: [146.8, 155.6, 146.8, 110, 130.8, 146.8, 196, 185, 174.6, 164.8, 146.8, 130.8, 116.5, 110, 98, 110],
+            bass: [73.4, 0, 73.4, 0, 65.4, 0, 73.4, 0, 61.7, 0, 65.4, 0, 55, 0, 61.7, 0],
+            wave: 'sawtooth', bWave: 'sawtooth', mult: 1.0
           },
           battle: {
             ms: 175,
@@ -454,7 +471,7 @@
             wave: 'sine', bWave: 'triangle', mult: 1.0
           }
         };
-        const cfg = tracks[track] || tracks.dungeon;
+        const cfg = tracks[track] || tracks.dungeon1;
         this.bgmTimer = setInterval(() => {
           if (!state.bgmOn || !this.ctx) return;
           const idx = this.step % cfg.mel.length;
@@ -560,7 +577,7 @@
     function toggleBgm() {
       state.bgmOn = !state.bgmOn;
       AudioEngine.applyVolumes();
-      if (state.bgmOn) AudioEngine.startLoop(AudioEngine.currentTrack || 'dungeon');
+      if (state.bgmOn) AudioEngine.startLoop(AudioEngine.currentTrack || 'dungeon1');
       else AudioEngine.stopLoop();
       saveState();
       updateAudioButtons();
@@ -620,8 +637,17 @@
       hammer:        { id: 'hammer', name: '黄金のハンマー', price: 0, shop: false, rare: true, cat: 'レア秘宝', icon: '🔨', desc: '敵の残りHP2以下の時、一撃で粉砕撃破！' },
       chaos_crystal: { id: 'chaos_crystal', name: '混沌のワープ水晶', price: 0, shop: false, rare: true, cat: 'レア秘宝', icon: '🌌', desc: 'マップで使用：ランダム隠しダンジョンへ（報酬2倍！）' },
       crown:         { id: 'crown', name: '時空の王冠', price: 0, shop: false, legendary: true, cat: '伝説秘宝', icon: '👑', desc: '所持中：パーティ全員の疲労(💤)を永続無効！', passive: true },
-      tablet:        { id: 'tablet', name: '賢者の黄金石盤', price: 0, shop: false, legendary: true, cat: '伝説秘宝', icon: '📜', desc: '各階層1回：問題を解かずに自動正解にする！', relic: true }
+      tablet:        { id: 'tablet', name: '賢者の黄金石盤', price: 0, shop: false, legendary: true, cat: '伝説秘宝', icon: '📜', desc: '各階層1回：問題を解かずに自動正解にする！', relic: true },
+      timecrystal:   { id: 'timecrystal', name: '時の水晶', price: 0, shop: false, cat: '合成', icon: '⏰', desc: '【合成品】回答中の制限時間を2倍にする！' },
+      guardian_statue:{ id: 'guardian_statue', name: '守護神像', price: 0, shop: false, cat: '合成', icon: '🗿', desc: '【合成品】この戦闘中、不正解時の反撃を全員分1回無効化！' }
     };
+
+    const SYNTH_RECIPES = [
+      { id: 'syn1', mats: { potion: 2 }, result: 'elixir' },
+      { id: 'syn2', mats: { hourglass: 1, telepathy: 1 }, result: 'timecrystal' },
+      { id: 'syn3', mats: { doll: 1, phoenix: 1 }, result: 'guardian_statue' },
+      { id: 'syn4', mats: { dimkey: 1, compass: 1 }, result: 'chaos_crystal' }
+    ];
 
     const NORMAL_DROP_POOL = ['potion', 'hourglass', 'baton', 'scale', 'telepathy', 'doll', 'dimkey'];
     const RARE_DROP_POOL = ['hammer', 'chaos_crystal', 'elixir', 'phoenix', 'compass'];
@@ -633,14 +659,51 @@
       { id: 'heavy', name: '重圧の霧', desc: '不正解時、参加した回答者の受けるダメージ+1。', extraDmg: 1 }
     ];
 
-    const SUB_MISSIONS = [
-      { id: 'm1', title: '連勝の誓い', desc: '3問連続で正解する', rewardText: '200G', gil: 200, exp: 0, item: null },
-      { id: 'm2', title: '弱点ハンター', desc: '弱点属性で合計2回正解する', rewardText: '回復ポーション×1', gil: 0, exp: 0, item: 'potion' },
-      { id: 'm3', title: '一撃粉砕', desc: '1回の回答で3ダメージ以上与える', rewardText: '200G', gil: 200, exp: 0, item: null },
-      { id: 'm4', title: '以心伝心', desc: '協力問題に1回正解する', rewardText: 'テレパシー水晶×1', gil: 0, exp: 0, item: 'telepathy' },
-      { id: 'm5', title: '全員出陣', desc: '特別試練なしで全員が出陣の誓い達成', rewardText: '150G＋1EXP', gil: 150, exp: 1, item: null },
-      { id: 'm6', title: '完全無欠の英雄', desc: 'エリアボスをノーダメージで撃破', rewardText: 'レア秘宝＋2EXP', gil: 0, exp: 2, item: 'RARE' }
+    // ===== ギルドミッション（旧サブミッション置換） =====
+    const GUILD_MISSIONS = [
+      { id: 'g_weak3', title: '弱点ハンター', desc: '弱点属性で3回正解する', rewardText: '✨エリクサー', item: 'elixir', need: 3, metric: 'weak' },
+      { id: 'g_noitem', title: '素手の英雄', desc: 'アイテムを使わずにボスを撃破', rewardText: '500G', gil: 500, need: 1, metric: 'noItemBoss' },
+      { id: 'g_all', title: '全員出陣', desc: '全員が1回以上回答する', rewardText: '🗝️次元の鍵', item: 'dimkey', need: 1, metric: 'allAnswered' },
+      { id: 'g_top', title: '覇道を征く', desc: '上ルートでボスを撃破', rewardText: '⭐EXP+5', exp: 5, need: 1, metric: 'topBoss' },
+      { id: 'g_coop2', title: '以心伝心', desc: '協力問題に2回成功する', rewardText: '🪆身代わり人形', item: 'doll', need: 2, metric: 'coop' },
+      { id: 'g_streak3', title: '連勝の誓い', desc: '3問連続で正解する', rewardText: '300G', gil: 300, need: 3, metric: 'streak' },
+      { id: 'g_rare', title: 'レアハンター', desc: 'レアモンスターを撃破する', rewardText: '⏳砂時計の粉×2', item: 'hourglass', itemQty: 2, need: 1, metric: 'rareDefeat' },
+      { id: 'g_nodmg', title: '完全無欠', desc: 'ボスをノーダメージで撃破', rewardText: 'レア秘宝', item: 'RARE', need: 1, metric: 'noDamageBoss' }
     ];
+    const KING_QUESTS = [
+      { id: 'k_rare', title: '黄金の魔物を討て', desc: 'レアモンスターを1体撃破せよ', rewardText: '800G', gil: 800, need: 1, metric: 'rareDefeat' },
+      { id: 'k_nodmg', title: '無傷の凱旋', desc: 'ボスをノーダメージで撃破せよ', rewardText: '✨エリクサー＋500G', gil: 500, item: 'elixir', need: 1, metric: 'noDamageBoss' },
+      { id: 'k_coop3', title: '絆の証明', desc: '協力問題に3回成功せよ', rewardText: '🪶フェニックスの羽', item: 'phoenix', need: 3, metric: 'coop' },
+      { id: 'k_weak4', title: '弱点の研究', desc: '弱点属性で4回正解せよ', rewardText: '⭐EXP+4', exp: 4, need: 4, metric: 'weak' },
+      { id: 'k_streak4', title: '不敗の勇者', desc: '4問連続で正解せよ', rewardText: '600G', gil: 600, need: 4, metric: 'streak' }
+    ];
+    const NPC_TYPES = {
+      merchant: { id: 'merchant', name: '行商人マルコ', icon: '🧙', skillName: '商売繁盛', desc: '3ターンごとに80Gを稼いでくる' },
+      bard:     { id: 'bard', name: '吟遊詩人リラ', icon: '🎻', skillName: '応援歌', desc: '3ターンごとに次の制限時間+15秒＆全員MP+15' },
+      wizard:   { id: 'wizard', name: '老魔法使いガルド', icon: '🧓', skillName: '古代魔法', desc: '3ターンごとに敵に1ダメージ' }
+    };
+    const SPECIAL_MOVES = {
+      warrior:  { name: '渾身の一撃', icon: '⚔️', desc: '敵に3ダメージ' },
+      sage:     { name: '時の魔法', icon: '⏳', desc: '制限時間+30秒＆ヒント表示' },
+      thief:    { name: 'お宝ハンター', icon: '💎', desc: 'アイテムを1個確定入手' },
+      priest:   { name: '全体回復', icon: '✨', desc: '全員HP+2' },
+      merchant: { name: '大商人の交渉', icon: '💰', desc: '300G獲得' },
+      hero:     { name: '勇気の光', icon: '🌟', desc: '全員疲労解除＋敵に2ダメージ' },
+      ranger:   { name: '弱点狙撃・改', icon: '🏹', desc: '装甲無視で敵に2ダメージ' },
+      bard:     { name: '応援歌・大合唱', icon: '🎵', desc: '仲間全員のMP+40' },
+      paladin:  { name: '聖なる盾', icon: '🛡️', desc: '次の反撃を無効化' },
+      fighter:  { name: '連撃ラッシュ', icon: '🥊', desc: '敵に2ダメージ＆連勝+1' },
+      explorer: { name: '異界の地図・開眼', icon: '🧭', desc: 'ヒント表示＆制限時間+15秒' },
+      mage:     { name: '大魔法メテオ', icon: '☄️', desc: '敵に2ダメージ＆ヒント表示' },
+      guardian: { name: '守護者の一撃', icon: '🗡️', desc: 'ボスに4ダメージ（通常敵2）' },
+      chef:     { name: '特製フルコース', icon: '🍳', desc: '全員HP+1＆疲労解除' }
+    };
+    const FLOOR_DEBUFFS = {
+      1: { name: '🌫️ 迷いの霧', desc: '問題文の一部が霧で隠れる！' },
+      2: { name: '🥶 結晶洞窟の寒さ', desc: '制限時間が常に-3秒！' },
+      3: { name: '🌪️ 天空の強風', desc: '選択肢の並びがシャッフルされる！' },
+      4: { name: '😈 魔王の威圧', desc: '不正解時の反撃ダメージ+1！' }
+    };
 
     const MONSTERS = {
       slime:       { id: 'slime', name: 'スライム群', type: '1F 雑魚', hp: 2, atk: 1, weak: '瞬発', gil: 100, exp: 1, emoji: '💧', special: 'ぷるぷる跳ねる3体のゼリー魔物。' },
@@ -1409,7 +1472,7 @@
         players: [], gil: 100, exp: 0, level: 1, streak: 0,
         inventory: { potion: 1, hourglass: 1 },
         tabletUsedFloor: false,
-        discountActive: false, currentMission: null,
+        discountActive: false, currentMission: null, guildMissions: [], questProgress: {}, kingQuest: null, npc: null, bossGate: null, itemUsedThisFloor: false, answeredThisFloor: [], floorAnnounced: 0,
         riftTriggeredThisFloor: false,
         hiddenCompleted: { vault: false, altar: false, gamble: false },
         hiddenRun: null, battle: null,
@@ -1450,6 +1513,7 @@
     function addItem(id, qty = 1) { state.inventory[id] = (state.inventory[id] || 0) + qty; saveState(); }
     function consumeItem(id) {
       const _ok = consumeItemInner(id);
+      if (_ok) state.itemUsedThisFloor = true;
       if (_ok && ITEMS[id]) showCutscene('item', `${ITEMS[id].icon} ${ITEMS[id].name}`, ITEMS[id].desc, ITEMS[id].icon, null);
       return _ok;
     }
@@ -1464,13 +1528,13 @@
     function hasCompass() { return invCount('compass') > 0; }
 
     function syncBgm() {
-      if (state.screen !== 'game') { AudioEngine.playTrack('dungeon'); return; }
+      if (state.screen !== 'game') { AudioEngine.playTrack('dungeon1'); return; }
       if (state.hiddenRun) { AudioEngine.playTrack('hidden'); return; }
       if (state.battle) {
         AudioEngine.playTrack(state.battle.enemy.isBoss ? 'boss' : 'battle');
         return;
       }
-      AudioEngine.playTrack('dungeon');
+      AudioEngine.playTrack('dungeon' + Math.min(4, Math.max(1, state.floor || 1)));
     }
 
     function getAdaptiveRuleDescription(count) {
@@ -1541,7 +1605,7 @@
       const bossChoice = document.getElementById('setup-boss')?.value || 'random';
       const newPlayers = Array.from({ length: count }, (_, i) => ({
         id: i + 1, avatar: AVATARS[i], name: document.getElementById(`setup-p${i + 1}`)?.value?.trim() || `勇者${i + 1}`,
-        hp: 5, maxHp: 5, fatigued: false, oathDone: false, skills: []
+        hp: 5, maxHp: 5, mp: 0, fatigued: false, oathDone: false, skills: []
       }));
       const keepCustom = state.customQuests || [], bOn = state.bgmOn, sOn = state.seOn, bV = state.bgmVol, sV = state.seVol;
       state = createInitialState();
@@ -1554,39 +1618,255 @@
       showToast(`🏰 ${count}人パーティで冒険スタート！（初期アイテム支給済み）`, 'gold');
     }
 
-    function drawNewMission() {
-      const pool = SUB_MISSIONS.filter(m => !state.currentMission || m.id !== state.currentMission.id);
-      state.currentMission = { ...pool[Math.floor(Math.random() * pool.length)], completed: false };
-      state.missionProgress = { weak: 0 };
-      state.oathTrialUsedFloor = false;
+    // ===== 新システム共通 =====
+    function ensureStateDefaults() {
+      if (!state.guildMissions) state.guildMissions = [];
+      if (!state.questProgress) state.questProgress = {};
+      if (!state.answeredThisFloor) state.answeredThisFloor = [];
+      if (state.npc === undefined) state.npc = null;
+      if (state.bossGate === undefined) state.bossGate = null;
+      if (state.kingQuest === undefined) state.kingQuest = null;
+      (state.players || []).forEach(pl => { if (pl.mp === undefined) pl.mp = 0; });
     }
-
-    // ミッション条件を自動判定し、達成した瞬間に報酬を自動で渡す
-    function checkMissionAuto(ctx = {}) {
-      const m = state.currentMission;
-      if (!m || m.completed) return;
-      if (!state.missionProgress) state.missionProgress = { weak: 0 };
-      let done = false;
-      if (m.id === 'm1') done = state.streak >= 3;
-      else if (m.id === 'm2') { if (ctx.weakMatch) state.missionProgress.weak += 1; done = state.missionProgress.weak >= 2; }
-      else if (m.id === 'm3') done = (ctx.dmg || 0) >= 3;
-      else if (m.id === 'm4') done = !!ctx.coop;
-      else if (m.id === 'm5') done = !state.oathTrialUsedFloor && state.players.filter(p => p.hp > 0).every(p => p.oathDone);
-      else if (m.id === 'm6') done = !!ctx.bossNoDamageWin;
-      if (done) setTimeout(() => completeSubMission(true), 650);
-    }
-
-    function completeSubMission(auto = false) {
-      if (!state.currentMission || state.currentMission.completed) return;
-      const m = state.currentMission; m.completed = true;
+    function grantQuestReward(m, label) {
       if (m.gil) state.gil += m.gil;
       if (m.exp) addExp(m.exp);
       let gotId = null;
       if (m.item === 'RARE') { gotId = RARE_DROP_POOL[Math.floor(Math.random() * RARE_DROP_POOL.length)]; addItem(gotId); }
-      else if (m.item) { gotId = m.item; addItem(gotId); }
-      saveState(); AudioEngine.se('victory'); render();
-      const rewardDesc = gotId ? `${ITEMS[gotId].icon}${ITEMS[gotId].name}${m.gil ? `＋${m.gil}G` : ''}${m.exp ? `＋${m.exp}EXP` : ''}` : m.rewardText;
-      showToast(`🎉 ミッション『${m.title}』達成！報酬（${rewardDesc}）を自動で獲得！`, 'success');
+      else if (m.item) { gotId = m.item; addItem(gotId, m.itemQty || 1); }
+      const desc = gotId ? `${ITEMS[gotId].icon}${ITEMS[gotId].name}${(m.itemQty || 1) > 1 ? '×' + m.itemQty : ''}${m.gil ? `＋${m.gil}G` : ''}${m.exp ? `＋${m.exp}EXP` : ''}` : m.rewardText;
+      showCutscene('item', label, `報酬：${desc}`, '🎁', null);
+      AudioEngine.se('victory');
+    }
+    function questMetricValue(metric) {
+      const pr = state.questProgress || {};
+      if (metric === 'weak') return pr.weak || 0;
+      if (metric === 'coop') return pr.coop || 0;
+      if (metric === 'streak') return Math.max(pr.bestStreak || 0, state.streak || 0);
+      if (metric === 'rareDefeat') return pr.rareDefeat || 0;
+      if (metric === 'noDamageBoss') return pr.noDamageBoss || 0;
+      if (metric === 'noItemBoss') return pr.noItemBoss || 0;
+      if (metric === 'topBoss') return pr.topBoss || 0;
+      if (metric === 'allAnswered') return state.players.length > 0 && state.players.filter(pl => pl.hp > 0).every(pl => (state.answeredThisFloor || []).includes(pl.id)) ? 1 : 0;
+      return 0;
+    }
+    // ctx: {weakMatch, coop, dmg, bossNoDamageWin, rareDefeat, bossDefeat}
+    function checkQuestEvents(ctx = {}) {
+      ensureStateDefaults();
+      const pr = state.questProgress;
+      if (ctx.weakMatch) pr.weak = (pr.weak || 0) + 1;
+      if (ctx.coop) pr.coop = (pr.coop || 0) + 1;
+      if (ctx.rareDefeat) pr.rareDefeat = (pr.rareDefeat || 0) + 1;
+      if (ctx.bossNoDamageWin) pr.noDamageBoss = 1;
+      if (ctx.bossDefeat) {
+        if (!state.itemUsedThisFloor) pr.noItemBoss = 1;
+        if (state.selectedBranch === 'top') pr.topBoss = 1;
+      }
+      pr.bestStreak = Math.max(pr.bestStreak || 0, state.streak || 0);
+      (state.guildMissions || []).forEach(m => {
+        if (!m.completed && questMetricValue(m.metric) >= m.need) {
+          m.completed = true;
+          setTimeout(() => { grantQuestReward(m, `📋 ギルドミッション達成！『${m.title}』`); saveState(); render(); }, 700);
+        }
+      });
+      const k = state.kingQuest;
+      if (k && k.accepted && !k.completed && questMetricValue(k.metric) >= k.need) {
+        k.completed = true;
+        setTimeout(() => { grantQuestReward(k, `👑 王様の依頼達成！『${k.title}』`); saveState(); render(); }, 1100);
+      }
+    }
+    function checkMissionAuto(ctx = {}) { checkQuestEvents(ctx); }
+
+    // ===== 階層開始セットアップ（ギルド／王様／ボス到達条件／デバフ告知） =====
+    function drawNewMission() {
+      ensureStateDefaults();
+      state.currentMission = null;
+      state.questProgress = {};
+      state.answeredThisFloor = [];
+      state.itemUsedThisFloor = false;
+      state.oathTrialUsedFloor = false;
+      const pool = [...GUILD_MISSIONS].sort(() => Math.random() - 0.5);
+      state.guildMissions = pool.slice(0, 3).map(m => ({ ...m, completed: false }));
+      setupBossGate();
+      const kq = KING_QUESTS[Math.floor(Math.random() * KING_QUESTS.length)];
+      state.kingQuest = { ...kq, accepted: false, completed: false, offered: false, floor: state.floor };
+      const deb = FLOOR_DEBUFFS[state.floor];
+      setTimeout(() => {
+        if (state.screen !== 'game') return;
+        if (deb) showToast(`🌑 第${state.floor}階層のマイナス影響【${deb.name}】${deb.desc}`, 'danger');
+        showToast('📋 ギルドミッション3件が掲示された！（マップ画面で確認）', 'gold');
+        if (state.bossGate) showToast(`🚪 ボス到達条件：${state.bossGate.desc}`, 'info');
+      }, 900);
+      setTimeout(() => offerKingQuest(), 3400);
+    }
+    function offerKingQuest() {
+      const k = state.kingQuest;
+      if (!k || k.offered || k.accepted || state.screen !== 'game' || state.battle) return;
+      const modal = document.getElementById('modal-root');
+      if (modal && !modal.classList.contains('hidden')) { setTimeout(() => offerKingQuest(), 2500); return; }
+      k.offered = true; saveState();
+      openModal(`<div class="parchment rounded-2xl p-5 text-center space-y-3"><div class="text-4xl">👑</div><h3 class="text-lg font-black">王様の依頼</h3><div class="font-black text-base">『${k.title}』</div><p class="text-xs font-bold text-[#4a3219]">${k.desc}</p><div class="text-sm font-black text-amber-800">報酬：${k.rewardText}</div><div class="grid grid-cols-2 gap-2"><button onclick="declineKingQuest()" class="py-3 rounded-xl bg-slate-600 text-white font-black text-sm">断る</button><button onclick="acceptKingQuest()" class="gold-btn py-3 rounded-xl text-sm">受ける！</button></div></div>`);
+    }
+    function acceptKingQuest() { if (state.kingQuest) state.kingQuest.accepted = true; closeModal(); saveState(); render(); showToast('👑 王様の依頼を受けた！', 'gold'); }
+    function declineKingQuest() { if (state.kingQuest) state.kingQuest = null; closeModal(); saveState(); render(); showToast('王様の依頼を断った…', 'info'); }
+
+    // ===== ボス到達ミッション =====
+    function battleStepsOf(branchKey) {
+      const f = getCurrentFloorData();
+      return f.branches[branchKey].nodes.map((n, i) => n.type === 'battle' ? i + 1 : 0).filter(x => x > 0);
+    }
+    function setupBossGate() {
+      if (state.floor < 2) { state.bossGate = null; return; }
+      const routes = ['top', 'mid', 'bot'];
+      const routeName = { top: '🔴上ルート', mid: '🔵中ルート', bot: '🟢下ルート' };
+      const type = ['key', 'crystals', 'gatekeeper', 'torch'][Math.floor(Math.random() * 4)];
+      if (type === 'key') {
+        const route = routes[Math.floor(Math.random() * 3)];
+        const steps = battleStepsOf(route);
+        state.bossGate = { type, title: '🗝️ 封印の鍵', desc: `${routeName[route]}のどこかにある封印の鍵を手に入れよ`, route, step: steps[Math.floor(Math.random() * steps.length)], progress: 0, need: 1, done: false };
+      } else if (type === 'crystals') {
+        const placements = {};
+        routes.forEach(r => { const st = battleStepsOf(r); placements[r] = st[Math.floor(Math.random() * st.length)]; });
+        state.bossGate = { type, title: '💎 結晶集め', desc: '各ルートに1つずつある結晶を3つ集めよ', placements, collected: [], progress: 0, need: 3, done: false };
+      } else if (type === 'gatekeeper') {
+        state.bossGate = { type, title: '👹 門番撃破', desc: 'ボス前に立ちはだかる門番を倒せ', progress: 0, need: 1, done: false };
+      } else {
+        const route = routes[Math.floor(Math.random() * 3)];
+        const steps = battleStepsOf(route);
+        state.bossGate = { type, title: '🔥 松明に火を灯せ', desc: `${routeName[route]}の松明マスで協力問題に成功せよ`, route, step: steps[Math.floor(Math.random() * steps.length)], progress: 0, need: 1, done: false };
+      }
+    }
+    function gateProgressText() {
+      const g = state.bossGate; if (!g) return '';
+      return `${g.title}（${g.progress}/${g.need}）${g.done ? '✅達成' : ''}`;
+    }
+    // ルートマス進入時の到達条件チェック
+    function checkGateNode(step) {
+      const g = state.bossGate;
+      state._torchBattleNext = false;
+      if (!g || g.done) return;
+      const branch = state.selectedBranch;
+      if (g.type === 'key' && branch === g.route && step === g.step) {
+        g.progress = 1; g.done = true;
+        setTimeout(() => showCutscene('item', '🗝️ 封印の鍵を入手！', 'ボスの扉が開くようになった！', '🗝️', null), 300);
+      } else if (g.type === 'crystals' && g.placements[branch] === step && !g.collected.includes(branch)) {
+        g.collected.push(branch); g.progress = g.collected.length;
+        if (g.progress >= 3) g.done = true;
+        setTimeout(() => showCutscene('item', `💎 結晶を入手！（${g.progress}/3）`, g.done ? 'ボスの扉が開くようになった！' : '残りのルートでも結晶を探そう', '💎', null), 300);
+      } else if (g.type === 'torch' && branch === g.route && step === g.step) {
+        state._torchBattleNext = true;
+        showToast('🔥 松明マス！この戦闘で協力問題に成功すると火が灯る！', 'gold');
+      }
+      saveState();
+    }
+    function returnToBranchSelect() {
+      state.nodeState = 'choose_branch'; state.selectedBranch = null;
+      saveState(); syncBgm(); render();
+      showToast('🗺️ ルート選択に戻った。条件を満たしに行こう！', 'info');
+    }
+    function fightGatekeeper() {
+      const pool = { 2: 'golem', 3: 'gargoyle', 4: 'deathknight' };
+      const key = pool[state.floor] || 'golem';
+      startBattle(key, { nodeLabel: '👹 ボスの門番', gatekeeper: true });
+      state.battle.hp += 2; state.battle.maxHp += 2;
+      state.battle.enemy = { ...state.battle.enemy, name: '👹 門番' + state.battle.enemy.name, atk: state.battle.enemy.atk + 1 };
+      saveState(); render();
+    }
+
+    // ===== MP＆必殺技 =====
+    function gainMp(respondents, weakMatch) {
+      respondents.forEach(id => {
+        const pl = state.players.find(x => x.id === id);
+        if (pl && pl.skills.length) pl.mp = Math.min(100, (pl.mp || 0) + (weakMatch ? 40 : 25));
+      });
+    }
+    function applySpecialDamage(dmg) {
+      const b = state.battle; if (!b) return;
+      if (b.enemy.omegaFinish && b.hp - dmg <= 0) { b.hp = 1; showToast('🌟 オメガはHP1で踏みとどまった！', 'gold'); }
+      else b.hp = Math.max(0, b.hp - dmg);
+      Engine3D.triggerAttackVfx(`-${dmg}! 必殺技!`, true);
+      if (b.hp === 0) setTimeout(() => { if (state.battle) handleEnemyDefeated([]); }, 750);
+    }
+    function useSpecialMove(pid, skillId) {
+      const b = state.battle; if (!b) return;
+      const pl = state.players.find(x => x.id === pid);
+      if (!pl || (pl.mp || 0) < 100 || !pl.skills.includes(skillId)) return;
+      pl.mp = 0;
+      const mv = SPECIAL_MOVES[skillId];
+      AudioEngine.se('victory');
+      showCutscene('skill', `${mv.icon} ${mv.name}！`, `${pl.name} の必殺技：${mv.desc}`, mv.icon, null);
+      if (skillId === 'warrior') applySpecialDamage(3);
+      else if (skillId === 'ranger' || skillId === 'mage' || skillId === 'fighter') { applySpecialDamage(2); if (skillId === 'fighter') state.streak += 1; if (skillId === 'mage') b.hintShown = true; }
+      else if (skillId === 'guardian') applySpecialDamage(b.enemy.isBoss ? 4 : 2);
+      else if (skillId === 'hero') { state.players.forEach(x => x.fatigued = false); applySpecialDamage(2); }
+      else if (skillId === 'sage') { b.hintShown = true; if (b.questPhase === 'open') { b.timerSec += 30; if (!b.timerRunning) startBattleTimer(); } }
+      else if (skillId === 'explorer') { b.hintShown = true; if (b.questPhase === 'open') { b.timerSec += 15; if (!b.timerRunning) startBattleTimer(); } }
+      else if (skillId === 'priest') state.players.forEach(x => { if (x.hp > 0) x.hp = Math.min(x.maxHp, x.hp + 2); });
+      else if (skillId === 'chef') state.players.forEach(x => { if (x.hp > 0) x.hp = Math.min(x.maxHp, x.hp + 1); x.fatigued = false; });
+      else if (skillId === 'thief') { const got = NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)]; addItem(got); showToast(`💎 ${ITEMS[got].icon}${ITEMS[got].name} を入手！`, 'gold'); }
+      else if (skillId === 'merchant') { state.gil += 300; showToast('💰 300G獲得！', 'gold'); }
+      else if (skillId === 'bard') state.players.forEach(x => { if (x.id !== pid && x.skills.length) x.mp = Math.min(100, (x.mp || 0) + 40); });
+      else if (skillId === 'paladin') b.shieldActive = true;
+      saveState(); render();
+    }
+
+    // ===== NPC仲間 =====
+    function startNpcEvent() {
+      const types = Object.values(NPC_TYPES);
+      const npc = types[Math.floor(Math.random() * types.length)];
+      const rescue = Math.random() < 0.55;
+      if (rescue) {
+        openModal(`<div class="parchment rounded-2xl p-5 text-center space-y-3"><div class="text-4xl">${npc.icon}</div><h3 class="text-lg font-black">${npc.name} が襲われている！</h3><p class="text-xs font-bold text-[#4a3219]">魔物に囲まれてピンチだ！助ければ仲間になってくれるかも（必殺技『${npc.skillName}』：${npc.desc}）</p><div class="grid grid-cols-2 gap-2"><button onclick="closeModal();advanceAfterNode();saveState();render();showToast('見捨てて先へ進んだ…','info');" class="py-3 rounded-xl bg-slate-600 text-white font-black text-sm">見捨てる</button><button onclick="fightForNpc('${npc.id}', true)" class="gold-btn py-3 rounded-xl text-sm">⚔️ 助ける！</button></div></div>`);
+      } else {
+        openModal(`<div class="grimoire-card rounded-2xl p-5 text-center space-y-3 border-2 border-red-400"><div class="text-4xl">${npc.icon}</div><h3 class="text-lg font-black text-red-300">${npc.name} が立ちはだかる！</h3><p class="text-xs text-slate-200">「腕試しだ！勝てば仲間になってやる」（必殺技『${npc.skillName}』：${npc.desc}）</p><div class="grid grid-cols-2 gap-2"><button onclick="closeModal();advanceAfterNode();saveState();render();showToast('戦わずに先へ進んだ','info');" class="py-3 rounded-xl bg-slate-600 text-white font-black text-sm">避ける</button><button onclick="fightForNpc('${npc.id}', false)" class="crimson-btn py-3 rounded-xl text-sm">⚔️ 戦う！</button></div></div>`);
+      }
+    }
+    function fightForNpc(npcId, rescue) {
+      closeModal();
+      const foe = rescue ? (state.floor >= 3 ? 'flame' : 'goblin') : (state.floor >= 3 ? 'gargoyle' : 'golem');
+      startBattle(foe, { nodeLabel: rescue ? `🆘 ${NPC_TYPES[npcId].name} 救出戦` : `⚔️ ${NPC_TYPES[npcId].name} との腕試し`, npcJoin: npcId });
+      if (!rescue) { state.battle.hp += 1; state.battle.maxHp += 1; }
+      saveState(); render();
+    }
+    function joinNpc(npcId) {
+      const npc = NPC_TYPES[npcId]; if (!npc) return;
+      state.npc = { ...npc };
+      setTimeout(() => showCutscene('skill', `${npc.icon} ${npc.name} が仲間に！`, `必殺技『${npc.skillName}』：${npc.desc}`, npc.icon, null), 900);
+    }
+    function maybeNpcSkill() {
+      const b = state.battle;
+      if (!state.npc || !b || b.isSpecialOath || state.hiddenRun) return;
+      if (b.turn % 3 !== 0) return;
+      const npc = state.npc;
+      setTimeout(() => {
+        if (!state.battle) return;
+        showCutscene('skill', `${npc.icon} ${npc.skillName}！`, `${npc.name}：${npc.desc}`, npc.icon, null);
+        AudioEngine.se('item');
+        if (npc.id === 'merchant') { state.gil += 80; showToast('💰 マルコが80G稼いできた！', 'gold'); }
+        else if (npc.id === 'bard') {
+          b.npcTimeBonus = (b.npcTimeBonus || 0) + 15;
+          state.players.forEach(x => { if (x.skills.length) x.mp = Math.min(100, (x.mp || 0) + 15); });
+          showToast('🎻 リラの応援歌！次の制限時間+15秒＆全員MP+15', 'success');
+        } else if (npc.id === 'wizard') {
+          applySpecialDamage(1);
+          showToast('🧓 ガルドの古代魔法！敵に1ダメージ！', 'success');
+        }
+        saveState(); render();
+      }, 600);
+    }
+
+    // ===== アイテム合成 =====
+    function canSynthesize(recipe) {
+      return Object.entries(recipe.mats).every(([id, qty]) => invCount(id) >= qty);
+    }
+    function synthesize(recipeId) {
+      const r = SYNTH_RECIPES.find(x => x.id === recipeId);
+      if (!r || !canSynthesize(r)) return showToast('材料が足りません', 'danger');
+      Object.entries(r.mats).forEach(([id, qty]) => { for (let i = 0; i < qty; i++) consumeItemInner(id); });
+      addItem(r.result);
+      AudioEngine.se('victory');
+      showCutscene('item', '🧪 合成成功！', `${ITEMS[r.result].icon}${ITEMS[r.result].name} が完成した！`, '🧪', null);
+      saveState(); render();
     }
 
     function addExp(amount) {
@@ -1612,7 +1892,7 @@
     }
     function confirmLevelUpSkills() {
       const learned = [];
-      state.players.forEach(p => { const v = document.getElementById(`lvup-skill-${p.id}`)?.value; if (v && !p.skills.includes(v)) { p.skills.push(v); learned.push(`${p.name}：${SKILLS[v]?.icon || ''}${SKILLS[v]?.name || v}`); } });
+      state.players.forEach(p => { const v = document.getElementById(`lvup-skill-${p.id}`)?.value; if (v && !p.skills.includes(v)) { p.skills.push(v); learned.push(`${p.name}：${SKILLS.find(x => x.id === v)?.name || v}`); } });
       saveState(); closeModal(); render();
       if (learned.length) { AudioEngine.se('levelUp'); showCutscene('skill', '✨ スキル習得！', learned.join(' ／ '), '🌟', null); }
     }
@@ -1622,6 +1902,7 @@
     function chooseBranch(k) { AudioEngine.se('ui'); state.selectedBranch = k; state.nodeState = 'branch_1'; saveState(); render(); }
     function enterBranchNode(step) {
       const f = getCurrentFloorData(), node = f.branches[state.selectedBranch].nodes[step - 1];
+      checkGateNode(step);
       if (node.type === 'battle' && step > 1 && Math.random() < 0.22) {
         triggerRandomEvent(node);
       } else if (node.type === 'battle') {
@@ -1637,6 +1918,7 @@
     }
 
     function triggerRandomEvent(node) {
+      if (!state.npc && Math.random() < 0.28) { startNpcEvent(); saveState(); render(); return; }
       const roll = Math.random();
       if (roll < 0.3) {
         const got = NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)];
@@ -1697,6 +1979,13 @@
     }
 
     function checkOathAndEnterBoss() {
+      ensureStateDefaults();
+      const g = state.bossGate;
+      if (g && !g.done) {
+        if (g.type === 'gatekeeper') { fightGatekeeper(); return; }
+        openModal(`<div class="grimoire-card rounded-2xl p-5 text-center space-y-3 border-2 border-red-400"><div class="text-3xl">🚪</div><h3 class="text-lg font-black text-red-300">ボスの扉が開かない！</h3><p class="text-xs text-slate-200">到達条件【${g.title}】${g.desc}（進捗 ${g.progress}/${g.need}）<br>他のルートへ戻って条件を満たそう！</p><div class="flex gap-2"><button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-700 text-xs font-bold">戻る</button><button onclick="closeModal();returnToBranchSelect();" class="flex-1 gold-btn py-2.5 rounded-xl text-xs">🗺️ ルート選択へ戻る</button></div></div>`);
+        return;
+      }
       const missing = state.players.filter(p => p.hp > 0 && !p.oathDone);
       if (missing.length > 0) {
         const t = missing[0];
@@ -1765,8 +2054,10 @@
         nodeLabel: opts.nodeLabel || t.name,
         questPhase: 'idle', currentQuest: null, selectedRespondents: [], shieldActive: false, hintShown: false,
         timerSec: 0, timerRunning: false, stopwatchRunning: false, stopwatchStart: 0, stopwatchResult: null,
-        memoryRevealed: false, memoryHidden: false
+        memoryRevealed: false, memoryHidden: false,
+        npcJoin: opts.npcJoin || null, gatekeeper: !!opts.gatekeeper, torchNode: !!state._torchBattleNext, npcTimeBonus: 0
       };
+      state._torchBattleNext = false;
       AudioEngine.se('encounter', t.isBoss ? 'boss' : t.isRare ? 'rare' : 'normal');
       saveState(); syncBgm(); render();
       if (t.isBoss) showCutscene('boss', '👑 ボス登場！', t.name, null, monsterKey);
@@ -1835,6 +2126,8 @@
         if (state.hiddenRun?.key === 'vault') t = Math.max(5, t - 5);
         if (state.hiddenRun && hasCompass()) t += 10;
         if (state.hiddenRun && hasPartySkill('explorer')) t += 10;
+        if (state.floor === 2 && !state.hiddenRun) t = Math.max(5, t - 3);
+        if (b.npcTimeBonus) { t += b.npcTimeBonus; b.npcTimeBonus = 0; }
         b.timerSec = t; startBattleTimer();
       } else b.timerSec = 0;
       saveState(); render();
@@ -1960,6 +2253,17 @@
       } else if (id === 'doll') {
         if (b.shieldActive) return showToast('すでに身代わり人形をセット済みです', 'info');
         consumeItem('doll'); b.shieldActive = true; AudioEngine.se('item'); showToast('🪆 身代わり人形をセット！次の被ダメを無効化！', 'gold'); render();
+      } else if (id === 'timecrystal') {
+        if (b.questPhase !== 'open') return showToast('問題オープン中に使えます', 'info');
+        consumeItem('timecrystal');
+        b.timerSec = Math.max(b.timerSec * 2, b.timerSec + 30);
+        const el2 = document.getElementById('battle-timer-val'); if (el2) el2.textContent = `${b.timerSec}秒`;
+        if (!b.timerRunning) startBattleTimer();
+        AudioEngine.se('item'); showToast('⏰ 時の水晶！制限時間が2倍に！', 'gold'); render();
+      } else if (id === 'guardian_statue') {
+        if (b.partyShield) return showToast('すでに守護神像の加護が有効です', 'info');
+        consumeItem('guardian_statue'); b.partyShield = true; AudioEngine.se('item');
+        showToast('🗿 守護神像の加護！次の反撃を全員分無効化！', 'gold'); render();
       } else if (id === 'hammer') {
         if (b.isSpecialOath || b.hp > 2) return showToast('🔨 敵の残りHPが2以下の時に使えます！', 'danger');
         consumeItem('hammer'); b.hp = 0; AudioEngine.se('attack', 'weak'); Engine3D.triggerDefeatVfx();
@@ -2062,6 +2366,13 @@
 
         applyTurnPostStatus(respondents, q.players);
         state.streak += 1;
+        gainMp(respondents, weakMatch);
+        ensureStateDefaults();
+        respondents.forEach(id => { if (!state.answeredThisFloor.includes(id)) state.answeredThisFloor.push(id); });
+        if (b.torchNode && q.players !== '1人' && state.bossGate?.type === 'torch' && !state.bossGate.done) {
+          state.bossGate.progress = 1; state.bossGate.done = true;
+          setTimeout(() => showCutscene('item', '🔥 松明に火が灯った！', 'ボスの扉が開くようになった！', '🔥', null), 500);
+        }
         checkMissionAuto({ weakMatch, dmg, coop: q.players !== '1人' });
         AudioEngine.se('correct'); setTimeout(() => AudioEngine.se('attack', weakMatch ? 'weak' : 'normal'), 160);
 
@@ -2076,17 +2387,21 @@
             state.battle = null; advanceAfterNode(); return;
           }
           showToast(clamped ? '🌟 オメガはHP1で踏みとどまった！全員協力でトドメ！' : `⚔️ ${b.enemy.name} に ${dmg} ダメージ！`, 'success');
+          maybeNpcSkill();
           saveState(); render();
         }
       } else {
         state.streak = 0; b.bossNoDamage = false;
         let hpOneTriggered = false;
-        if (b.shieldActive) {
+        if (b.partyShield) {
+          b.partyShield = false; AudioEngine.se('item');
+          showToast('🗿 守護神像の加護が反撃を全員分無効化した！', 'gold');
+        } else if (b.shieldActive) {
           b.shieldActive = false; AudioEngine.se('item');
           showToast('🪆 身代わり人形がダメージを完全に無効化した！', 'gold');
         } else {
           AudioEngine.se('wrong'); setTimeout(() => AudioEngine.se('enemyAttack'), 200); Engine3D.triggerEnemyAttackVfx();
-          const atk = b.enemy.atk + (b.curse?.extraDmg || 0) + ((b.enemy.isBoss && b.hp <= Math.ceil(b.enemy.hp / 2)) ? 1 : 0) + (b.specialTurn ? 1 : 0);
+          const atk = b.enemy.atk + (b.curse?.extraDmg || 0) + ((b.enemy.isBoss && b.hp <= Math.ceil(b.enemy.hp / 2)) ? 1 : 0) + (b.specialTurn ? 1 : 0) + (state.floor === 4 && !state.hiddenRun ? 1 : 0);
           respondents.forEach(id => {
             const p = state.players.find(x => x.id === id);
             if (p && p.hp > 0) {
@@ -2099,8 +2414,12 @@
           showToast('💥 不正解！敵の反撃を受けた…', 'danger');
         }
         applyTurnPostStatus(respondents, q.players);
+        ensureStateDefaults();
+        respondents.forEach(id => { if (!state.answeredThisFloor.includes(id)) state.answeredThisFloor.push(id); });
+        checkQuestEvents({});
         b.turn += 1; b.questPhase = 'idle'; b.currentQuest = null;
         if (checkPartyWipe()) return;
+        maybeNpcSkill();
         saveState(); render();
         if (hpOneTriggered && !state.hiddenCompleted.gamble) {
           state.pendingHiddenPortal = { key: 'gamble', reason: '⚡ 条件達成：味方のHPが「1」になった！' };
@@ -2217,7 +2536,12 @@
       if (b.dropType === 'rare') { droppedItem = RARE_DROP_POOL[Math.floor(Math.random() * RARE_DROP_POOL.length)]; addItem(droppedItem); }
       else if (b.dropType === 'normal') { droppedItem = NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)]; addItem(droppedItem); }
 
-      if (e.isBoss && b.bossNoDamage) checkMissionAuto({ bossNoDamageWin: true });
+      checkQuestEvents({ bossNoDamageWin: !!(e.isBoss && b.bossNoDamage), rareDefeat: !!e.isRare, bossDefeat: !!e.isBoss });
+      if (b.gatekeeper && state.bossGate?.type === 'gatekeeper') {
+        state.bossGate.progress = 1; state.bossGate.done = true;
+        setTimeout(() => showCutscene('item', '👹 門番を撃破！', 'ボスの扉が開いた！', '🚪', null), 900);
+      }
+      if (b.npcJoin) joinNpc(b.npcJoin);
       if (e.isFinal) { state.battle = null; state.screen = 'victory'; saveState(); AudioEngine.se('fanfare'); syncBgm(); render(); return; }
 
       // Determine Dynamic Hidden Dungeon Trigger after victory
@@ -2290,6 +2614,7 @@
     // 11. RENDER ENGINE
     // =========================================================================
     function render() {
+      ensureStateDefaults();
       const hud = document.getElementById('top-hud'), nav = document.getElementById('bottom-nav'), main = document.getElementById('app-main');
       Engine3D.syncScene();
 
@@ -2329,7 +2654,7 @@
 
       const g = document.getElementById('hud-players');
       g.className = `grid gap-1 ${state.playerCount === 2 ? 'grid-cols-2' : state.playerCount === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`;
-      g.innerHTML = state.players.map(p => `<div class="rounded-lg border px-2 py-0.5 flex items-center justify-between text-[11px] ${p.hp === 0 ? 'border-red-600 bg-red-950/50' : p.fatigued ? 'border-slate-600 bg-slate-900/70' : 'border-[#e5b84b]/30 bg-[#1d192b]'}"><span class="truncate font-bold ${p.hp === 0 ? 'text-red-400 line-through' : ''}">${p.avatar}${p.name}</span><span class="shrink-0 font-bold">❤️${p.hp}${p.fatigued ? '💤' : ''}${p.oathDone ? '⚔️' : ''}</span></div>`).join('');
+      g.innerHTML = state.players.map(p => `<div class="rounded-lg border px-2 py-0.5 text-[11px] ${p.hp === 0 ? 'border-red-600 bg-red-950/50' : p.fatigued ? 'border-slate-600 bg-slate-900/70' : 'border-[#e5b84b]/30 bg-[#1d192b]'}"><div class="flex items-center justify-between"><span class="truncate font-bold ${p.hp === 0 ? 'text-red-400 line-through' : ''}">${p.avatar}${p.name}</span><span class="shrink-0 font-bold">❤️${p.hp}${p.fatigued ? '💤' : ''}${p.oathDone ? '⚔️' : ''}</span></div>${p.skills.length ? `<div class="flex items-center gap-1 mt-0.5"><span class="text-[9px] font-black ${(p.mp || 0) >= 100 ? 'text-cyan-300 animate-pulse' : 'text-cyan-500'}">MP${(p.mp || 0) >= 100 ? ' MAX!' : ''}</span><div class="flex-1 h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-600 to-cyan-300" style="width:${p.mp || 0}%"></div></div></div>` : ''}</div>`).join('');
     }
 
     function renderSetupScreen() {
@@ -2758,7 +3083,13 @@
       if (pos) pos.textContent = (rulesIdx + 1) + ' / ' + RULES_SCENES.length;
     }
     function renderMapView() {
-      const f = getCurrentFloorData(), m = state.currentMission;
+      const f = getCurrentFloorData();
+      const deb = FLOOR_DEBUFFS[state.floor];
+      const guildHtml = (state.guildMissions || []).length ? `<div class="parchment rounded-xl p-3 space-y-1.5"><div class="font-black text-amber-900 text-xs">📋 ギルドミッション</div>${state.guildMissions.map(m => `<div class="flex items-center justify-between gap-2 text-xs ${m.completed ? 'opacity-60' : ''}"><span class="font-bold">${m.completed ? '✅' : '⬜'} ${m.title}：${m.desc}（${Math.min(questMetricValue(m.metric), m.need)}/${m.need}）</span><span class="shrink-0 font-black text-amber-800">報酬 ${m.rewardText}</span></div>`).join('')}</div>` : '';
+      const kingHtml = state.kingQuest?.accepted ? `<div class="rounded-xl p-3 bg-amber-950/70 border border-amber-400/60 text-xs flex items-center justify-between gap-2"><span class="font-bold text-amber-100">👑 王様の依頼『${state.kingQuest.title}』${state.kingQuest.desc}（${Math.min(questMetricValue(state.kingQuest.metric), state.kingQuest.need)}/${state.kingQuest.need}）${state.kingQuest.completed ? '✅' : ''}</span><span class="shrink-0 font-black text-amber-300">報酬 ${state.kingQuest.rewardText}</span></div>` : '';
+      const gateHtml = state.bossGate ? `<div class="rounded-xl p-3 ${state.bossGate.done ? 'bg-emerald-950/70 border-emerald-400/60' : 'bg-red-950/60 border-red-400/60'} border text-xs space-y-1"><div class="font-black text-white">🚪 ボス到達条件：${gateProgressText()}</div><div class="font-bold text-slate-200">${state.bossGate.desc}${state.bossGate.done ? '（扉は開いている）' : ''}</div>${!state.bossGate.done && state.nodeState === 'pre_boss' && state.bossGate.type !== 'gatekeeper' ? `<button onclick="returnToBranchSelect()" class="gold-btn w-full py-2 rounded-lg text-xs">🗺️ ルート選択へ戻って探しに行く</button>` : ''}${!state.bossGate.done && state.nodeState === 'pre_boss' && state.bossGate.type === 'gatekeeper' ? `<button onclick="fightGatekeeper()" class="crimson-btn w-full py-2 rounded-lg text-xs">👹 門番と戦う！</button>` : ''}</div>` : '';
+      const npcHtml = state.npc ? `<div class="rounded-xl p-2.5 bg-indigo-950/70 border border-indigo-400/50 text-xs font-bold text-indigo-100">${state.npc.icon} 仲間：${state.npc.name}（必殺技『${state.npc.skillName}』：${state.npc.desc}）</div>` : '';
+      const debHtml = deb ? `<div class="text-[11px] font-black text-purple-300">🌑 この階層：【${deb.name}】${deb.desc}</div>` : '';
       let nodeHtml = '';
       if (state.nodeState === 'start') {
         nodeHtml = `<div class="grimoire-card rounded-2xl p-4 text-center space-y-2.5 border-2 border-[#e5b84b]/60"><div class="text-xs font-bold text-amber-300">STEP 1 / STARTマス</div><h2 class="text-lg font-black">⚔️ ${f.start.name}</h2><button onclick="enterStartBattle()" class="gold-btn w-full py-3 rounded-xl text-sm">⚔️ 3Dバトル開始！</button></div>`;
@@ -2774,8 +3105,11 @@
 
       return `
         <div class="space-y-3 fade-in">
-          <div><div class="text-xs font-black text-[#f3ce6d]">第${f.num}階層：${f.name}</div><div class="text-[11px] text-slate-300">${f.subtitle}</div></div>
-          ${m ? `<div class="parchment rounded-xl p-3 flex items-center justify-between gap-2"><div class="text-xs"><div class="font-black text-amber-900">📜 ${m.title} ${m.completed ? '✅' : ''}</div><div class="font-bold">${m.desc}（報酬：${m.rewardText}）</div></div><span class="text-[10px] font-black shrink-0 ${m.completed ? 'text-emerald-700' : 'text-amber-800'}">${m.completed ? '報酬受取済✅' : '達成で自動報酬🎁'}</span></div>` : ''}
+          <div><div class="text-xs font-black text-[#f3ce6d]">第${f.num}階層：${f.name}</div><div class="text-[11px] text-slate-300">${f.subtitle}</div>${debHtml}</div>
+          ${gateHtml}
+          ${guildHtml}
+          ${kingHtml}
+          ${npcHtml}
           ${nodeHtml}
         </div>
       `;
@@ -2783,13 +3117,16 @@
 
     function renderBattleView() {
       const b = state.battle, e = b.enemy, hpPct = Math.round((b.hp / b.maxHp) * 100);
-      const battleItems = ['hourglass', 'baton', 'scale', 'telepathy', 'doll', 'hammer', 'potion', 'elixir', 'phoenix'];
+      const battleItems = ['hourglass', 'baton', 'scale', 'telepathy', 'doll', 'hammer', 'potion', 'elixir', 'phoenix', 'timecrystal', 'guardian_statue'];
       const itemBtns = battleItems.filter(id => invCount(id) > 0).map(id => {
         const it = ITEMS[id];
         return `<button onclick="useDigitalItem('${id}')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#251f38] border border-amber-400/50 text-xs font-bold text-amber-100">${it.icon}${it.name.slice(0, 4)}×${invCount(id)}</button>`;
       }).join('');
       const tabletBtn = (invCount('tablet') > 0 && !state.tabletUsedFloor) ? `<button onclick="useDigitalItem('tablet')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 text-black text-xs font-black">📜黄金石盤(自動正解)</button>` : '';
       const itemBar = `<div class="flex gap-1.5 overflow-x-auto pb-1">${tabletBtn}${itemBtns || '<span class="text-[11px] text-slate-400 px-1">🎒 戦闘で使える持ち物なし</span>'}</div>`;
+      const specialBtns = state.players.filter(pl => pl.hp > 0 && (pl.mp || 0) >= 100 && pl.skills.length).flatMap(pl => pl.skills.map(sid => `<button onclick="useSpecialMove(${pl.id}, '${sid}')" class="shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 border-2 border-cyan-300 text-white text-xs font-black animate-pulse">${SPECIAL_MOVES[sid].icon} ${pl.name}『${SPECIAL_MOVES[sid].name}』</button>`)).join('');
+      const specialBar = specialBtns ? `<div class="flex gap-1.5 overflow-x-auto pb-1">${specialBtns}</div>` : '';
+      const npcBar = state.npc ? `<div class="text-[11px] font-bold text-indigo-200 bg-indigo-950/70 px-2 py-1 rounded">${state.npc.icon} ${state.npc.name} 同行中（3ターンごとに『${state.npc.skillName}』）</div>` : '';
 
       let phaseHtml = '';
       if (b.questPhase === 'idle') {
@@ -2803,13 +3140,16 @@
         phaseHtml = `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between flex-wrap gap-1"><span class="px-2.5 py-0.5 rounded-full text-xs font-black ${getAttrBadgeColor(q.attr)}">属性：${q.attr}</span><span class="px-2.5 py-0.5 rounded-full bg-[#2b1d12] text-[#f3ce6d] text-xs font-black">👥 ${q.players}</span><span class="text-xs font-black text-rose-800">⏱️ ${q.time > 0 ? q.time + '秒' : '無制限'}</span></div><div class="flex items-center justify-between"><span class="text-xs font-black">回答者を選択（${b.selectedRespondents.length}/${req}人）</span><button onclick="pickRandomRespondents()" class="px-2 py-0.5 rounded bg-purple-700 text-white text-[10px] font-bold">🎲ランダム</button></div><div class="grid ${state.playerCount === 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5">${btns}</div><button onclick="openQuestionPhase()" class="gold-btn w-full py-3 rounded-xl text-sm">📖 問題オープン＆計測開始！</button></div>`;
       } else {
         const q = b.currentQuest;
-        let qBody = `<div class="text-sm sm:text-base font-black leading-relaxed whitespace-pre-line">${q.q}</div>`;
+        const displayQ = (state.floor === 1 && !state.hiddenRun && b.questPhase === 'open')
+          ? q.q.split('').map((ch, i) => (i % 4 === 2 && !' \n　、。'.includes(ch)) ? '■' : ch).join('')
+          : q.q;
+        let qBody = `<div class="text-sm sm:text-base font-black leading-relaxed whitespace-pre-line">${displayQ}</div>${state.floor === 1 && !state.hiddenRun && b.questPhase === 'open' ? '<div class="text-[10px] font-black text-purple-700">🌫️ 迷いの霧で一部が隠れている…</div>' : ''}`;
         if (q.isMemory) {
           if (!b.memoryRevealed) qBody = `<div class="text-center py-3"><button onclick="startMemoryCurtain()" class="gold-btn px-5 py-2.5 rounded-xl text-xs">👀 10秒間だけ表示して自動暗幕</button></div>`;
           else if (b.memoryHidden && b.questPhase !== 'answer') qBody = `<div class="bg-[#12101b] text-amber-300 rounded-xl p-4 text-center space-y-1.5"><div class="text-xs font-black">🌑 暗幕で隠しました！記憶を頼りにボードへ！</div><button onclick="state.battle.memoryHidden=false;render();" class="text-[10px] underline text-slate-400">緊急再表示</button></div>`;
         }
         const swHtml = q.isStopwatch ? `<div class="bg-[#12101b] text-white rounded-xl p-2.5 text-center space-y-1.5"><div class="text-xs text-amber-300 font-bold">⏱️ 伏せストップウォッチ（目標：${q.targetSec}秒）</div><div class="text-xl font-black">${b.stopwatchRunning ? '🙈 計測中…' : b.stopwatchResult ? `${b.stopwatchResult} 秒！` : '待機中'}</div><button onclick="toggleBlindStopwatch()" class="${b.stopwatchRunning ? 'crimson-btn' : 'emerald-btn'} px-5 py-1.5 rounded-xl text-xs">${b.stopwatchRunning ? '⏹️ ストップ！' : '▶️ スタート'}</button></div>` : '';
-        phaseHtml = `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${QUIZ_CHOICES[q.id].options.map((op, i) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl bg-indigo-700 text-white font-black text-xs border-2 border-[#1e1b2e]">${'ABCD'[i]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : `<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
+        phaseHtml = `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl bg-indigo-700 text-white font-black text-xs border-2 border-[#1e1b2e]">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : `<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
       }
 
       return `
@@ -2827,6 +3167,8 @@
             ${b.curse ? `<div class="text-[11px] font-bold text-purple-200 bg-purple-950/80 px-2 py-1 rounded">🔮 縛り【${b.curse.name}】：${b.curse.desc}</div>` : ''}
             ${b.shieldActive ? `<div class="text-[11px] font-black text-amber-200 bg-amber-900/70 px-2 py-0.5 rounded text-center">🪆 身代わり人形 有効中</div>` : ''}
           </div>
+          ${npcBar}
+          ${specialBar}
           ${itemBar}
           ${phaseHtml}
         </div>
@@ -2841,9 +3183,14 @@
         return `<div class="parchment rounded-xl p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-black text-xs sm:text-sm">${it.icon} ${it.name} <span class="text-amber-800">×${c}</span></div><div class="text-[11px] font-bold text-[#5c4024]">${it.desc}</div></div>${it.passive ? `<span class="px-2 py-1 rounded bg-purple-900 text-purple-100 text-[10px] font-bold shrink-0">常時発動</span>` : usableNow ? `<button onclick="useDigitalItem('${id}')" class="gold-btn px-3 py-1.5 rounded-lg text-xs shrink-0">使う</button>` : `<span class="text-[10px] font-bold text-slate-600 shrink-0">戦闘用</span>`}</div>`;
       }).join('') : `<div class="grimoire-card rounded-xl p-4 text-center text-xs text-slate-400">持ち物は空です。ショップや宝箱で手に入れよう！</div>`;
 
-      const partyHtml = state.players.map((p, i) => `<div class="grimoire-card rounded-xl p-2.5 flex items-center gap-2 text-xs">${heroAnimeSVG(i, 40)}<div class="flex-1"><span class="font-black text-white">${p.avatar} ${p.name}</span> ${p.fatigued ? '💤' : ''} ${p.oathDone ? '<span class="text-emerald-400">⚔️出陣済</span>' : ''} <div class="text-[10px] text-slate-300">スキル：${p.skills.length ? p.skills.map(id => SKILLS.find(s => s.id === id)?.name).join(' / ') : 'なし'}</div></div><span class="font-black text-rose-300">❤️${p.hp}/${p.maxHp}</span></div>`).join('');
+      const partyHtml = state.players.map((p, i) => `<div class="grimoire-card rounded-xl p-2.5 flex items-center gap-2 text-xs">${heroAnimeSVG(i, 40)}<div class="flex-1"><span class="font-black text-white">${p.avatar} ${p.name}</span> ${p.fatigued ? '💤' : ''} ${p.oathDone ? '<span class="text-emerald-400">⚔️出陣済</span>' : ''} <div class="text-[10px] text-slate-300">スキル：${p.skills.length ? p.skills.map(id => SKILLS.find(s => s.id === id)?.name).join(' / ') : 'なし'}</div></div><span class="font-black text-rose-300 shrink-0">❤️${p.hp}/${p.maxHp}${p.skills.length ? `<br><span class="text-cyan-300 text-[10px]">MP ${p.mp || 0}/100</span>` : ''}</span></div>`).join('');
 
-      return `<div class="space-y-3 fade-in"><h2 class="text-base font-black text-[#f3ce6d]">🎒 パーティ持ち物バッグ</h2><div class="space-y-2">${invHtml}</div><h2 class="text-base font-black text-[#f3ce6d] pt-1">👥 冒険者ステータス</h2><div class="space-y-1.5">${partyHtml}</div></div>`;
+      const synthHtml = SYNTH_RECIPES.map(r => {
+        const ok = canSynthesize(r);
+        const mats = Object.entries(r.mats).map(([id, qty]) => `${ITEMS[id].icon}${ITEMS[id].name}×${qty}（所持${invCount(id)}）`).join(' ＋ ');
+        return `<div class="parchment rounded-xl p-2.5 flex items-center justify-between gap-2"><div class="min-w-0 text-xs"><div class="font-black">${ITEMS[r.result].icon} ${ITEMS[r.result].name}</div><div class="font-bold text-[#5c4024]">${mats}</div><div class="text-[11px] font-bold text-[#5c4024]">${ITEMS[r.result].desc}</div></div><button onclick="synthesize('${r.id}')" ${!ok ? 'disabled' : ''} class="${ok ? 'gold-btn' : 'bg-slate-500 text-slate-300'} px-3 py-2 rounded-lg text-xs font-black shrink-0">🧪 合成</button></div>`;
+      }).join('');
+      return `<div class="space-y-3 fade-in"><h2 class="text-base font-black text-[#f3ce6d]">🎒 パーティ持ち物バッグ</h2><div class="space-y-2">${invHtml}</div><h2 class="text-base font-black text-[#f3ce6d] pt-1">🧪 アイテム合成</h2><div class="space-y-2">${synthHtml}</div><h2 class="text-base font-black text-[#f3ce6d] pt-1">👥 冒険者ステータス</h2><div class="space-y-1.5">${partyHtml}</div></div>`;
     }
 
     function renderShopTab() {
