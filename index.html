@@ -1622,7 +1622,9 @@
     function chooseBranch(k) { AudioEngine.se('ui'); state.selectedBranch = k; state.nodeState = 'branch_1'; saveState(); render(); }
     function enterBranchNode(step) {
       const f = getCurrentFloorData(), node = f.branches[state.selectedBranch].nodes[step - 1];
-      if (node.type === 'battle') {
+      if (node.type === 'battle' && step > 1 && Math.random() < 0.22) {
+        triggerRandomEvent(node);
+      } else if (node.type === 'battle') {
         let monsterId = node.monster;
         const isLastNode = step === f.branches[state.selectedBranch].nodes.length;
         if (!MONSTERS[monsterId].isRare && state.rareSeenFloor !== state.floor && (isLastNode || Math.random() < 0.35)) {
@@ -1634,6 +1636,36 @@
       } else triggerEventNode(node);
     }
 
+    function triggerRandomEvent(node) {
+      const roll = Math.random();
+      if (roll < 0.3) {
+        const got = NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)];
+        addItem(got); advanceAfterNode(); AudioEngine.se('victory');
+        showCutscene('item', '🎁 宝箱発見！', `${ITEMS[got].icon} ${ITEMS[got].name} を手に入れた！`, '🎁', null);
+      } else if (roll < 0.5) {
+        const gil = 150 + Math.floor(Math.random() * 200);
+        state.gil += gil; advanceAfterNode(); AudioEngine.se('coin');
+        showCutscene('item', '💰 金貨の山！', `${gil}G を手に入れた！`, '💰', null);
+      } else if (roll < 0.65) {
+        state.players.forEach(pl => { if (pl.hp > 0) pl.hp = Math.min(pl.maxHp, pl.hp + 2); pl.fatigued = false; });
+        advanceAfterNode(); AudioEngine.se('heal');
+        showCutscene('item', '⛲ 回復の泉', '全員HP+2＆疲労解除！', '⛲', null);
+      } else if (roll < 0.8) {
+        state.discountActive = true; advanceAfterNode(); AudioEngine.se('coin');
+        showCutscene('item', '🧙 行商人と遭遇', 'この階層のショップが全品50G割引！', '🧙', null);
+      } else if (roll < 0.92) {
+        const alive = state.players.filter(pl => pl.hp > 1);
+        const victim = alive[Math.floor(Math.random() * alive.length)];
+        if (victim) victim.hp -= 1;
+        advanceAfterNode(); AudioEngine.se('enemyAttack');
+        showCutscene('boss', '🪤 罠だ！', victim ? `${victim.name} が罠にかかりHP-1…` : '誰もかからなかった！', '🪤', null);
+      } else {
+        state.players.forEach(pl => { pl.fatigued = true; });
+        advanceAfterNode(); AudioEngine.se('wrong');
+        showCutscene('boss', '☠️ 毒の霧', '全員が疲労状態になった…', '☠️', null);
+      }
+      saveState(); render();
+    }
     function triggerEventNode(node) {
       const e = node.eventId;
       if (e === 'merchant_camp') { state.discountActive = true; advanceAfterNode(); AudioEngine.se('coin'); showToast('⛺ この階層のショップが全品50G割引に！', 'gold'); }
@@ -1791,12 +1823,15 @@
       if (b.selectedRespondents.length < getRequiredCount(b.currentQuest.players)) return showToast('指定人数の回答者を選んでください！', 'danger');
       AudioEngine.se('quest');
       b.questPhase = 'open';
+      b.specialTurn = !!(b.enemy.isBoss && b.turn % 3 === 0);
+      if (b.specialTurn) showCutscene('boss', '💀 必殺技の予告！', `${b.enemy.name} が力を溜めている…制限時間半分・反撃+1！`, '💀', b.enemy.id);
       let t = b.currentQuest.time || 0;
       if (t > 0) {
         if (b.selectedRespondents.some(id => state.players.find(p => p.id === id)?.skills.includes('sage'))) t += 10;
         if (b.curse?.timeMod) t = Math.max(5, t + b.curse.timeMod);
         if (b.enemy.id === 'wyvern' && b.hp <= 4) t = Math.max(5, t - 5);
         if (b.enemy.isBoss && b.hp <= Math.ceil(b.enemy.hp / 2)) t = Math.max(5, t - 5);
+        if (b.specialTurn) t = Math.max(5, Math.ceil(t / 2));
         if (state.hiddenRun?.key === 'vault') t = Math.max(5, t - 5);
         if (state.hiddenRun && hasCompass()) t += 10;
         if (state.hiddenRun && hasPartySkill('explorer')) t += 10;
@@ -2051,7 +2086,7 @@
           showToast('🪆 身代わり人形がダメージを完全に無効化した！', 'gold');
         } else {
           AudioEngine.se('wrong'); setTimeout(() => AudioEngine.se('enemyAttack'), 200); Engine3D.triggerEnemyAttackVfx();
-          const atk = b.enemy.atk + (b.curse?.extraDmg || 0) + ((b.enemy.isBoss && b.hp <= Math.ceil(b.enemy.hp / 2)) ? 1 : 0);
+          const atk = b.enemy.atk + (b.curse?.extraDmg || 0) + ((b.enemy.isBoss && b.hp <= Math.ceil(b.enemy.hp / 2)) ? 1 : 0) + (b.specialTurn ? 1 : 0);
           respondents.forEach(id => {
             const p = state.players.find(x => x.id === id);
             if (p && p.hp > 0) {
