@@ -264,13 +264,8 @@
     <div class="absolute top-2 left-2 z-20 pointer-events-none">
       <span id="stage-3d-label" class="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm border border-[#e5b84b]/50 text-[#f3ce6d] text-[11px] font-black tracking-wide shadow">✨ 3D 試練の迷宮</span>
     </div>
-    <button onclick="toggle3DExpand()" id="btn-3d-expand" class="absolute top-2 right-2 z-20 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm border border-slate-500/60 text-white text-[11px] font-bold active:scale-95">⛶ 拡大</button>
     <div class="absolute bottom-2 left-2 z-20 flex items-center gap-1">
-      <button onclick="setCameraPreset('dramatic')" class="px-2 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-[#e5b84b]/40 text-[10px] font-bold text-amber-100 active:scale-95">🎥 迫力</button>
-      <button onclick="setCameraPreset('overhead')" class="px-2 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-[#e5b84b]/40 text-[10px] font-bold text-amber-100 active:scale-95">🧭 俯瞰</button>
-      <button onclick="setCameraPreset('closeup')" class="px-2 py-1 rounded-lg bg-black/65 backdrop-blur-sm border border-[#e5b84b]/40 text-[10px] font-bold text-amber-100 active:scale-95">🔍 拡大</button>
     </div>
-    <div class="absolute bottom-2 right-2 z-20 pointer-events-none px-2 py-0.5 rounded-full bg-black/55 text-[10px] text-slate-300">👆 360°回転</div>
   </section>
 
   <!-- Main Content -->
@@ -2168,7 +2163,6 @@
         <div class="space-y-3 fade-in">
           <div class="text-center">
             <img data-scene-art="title" alt="勇者パーティ" class="w-full rounded-2xl border-[3px] border-[#1e1b2e] shadow-[0_6px_0_rgba(0,0,0,.5)]" /><h1 class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-[#fff3c4] to-[#d49e2a]">試練の迷宮 3D</h1>
-            <p class="text-[11px] text-slate-300">ホワイトボードだけで遊べる・完全完結マスター版（BGM・アイテム・3D内蔵）</p>
           </div>
           ${savedRunSnapshot ? `<button onclick="resumeSavedGame()" class="emerald-btn w-full py-3 rounded-xl text-sm">📖 冒険を再開する（${savedRunSnapshot.playerCount}人・${savedRunSnapshot.floor}F）</button>` : ''}
           <div class="grimoire-card rounded-2xl p-4 space-y-3">
@@ -2185,7 +2179,7 @@
               <div class="text-xs font-black text-amber-900">📱 みんなのスマホで同期プレイ</div>
               <button onclick="syncCreateRoom()" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-black text-sm">🏠 部屋を作る（進行役）</button>
               <div class="flex gap-1.5"><input id="sync-room-code" inputmode="numeric" maxlength="6" placeholder="6桁コード" class="flex-1 bg-white border-2 border-amber-700 rounded-lg px-3 py-2 text-sm font-black text-center tracking-[0.3em]" /><button onclick="syncJoinRoom()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-black text-sm">入室</button></div>
-              <div id="sync-status" class="text-[11px] font-bold text-amber-900">部屋を作るとコードが出ます。参加者は同じページを開いてコードで入室！</div>
+              <div id="sync-status" class="text-[11px] font-bold text-amber-900"></div>
             </div>
           </div>
         </div>
