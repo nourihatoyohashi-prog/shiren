@@ -944,66 +944,69 @@
       buildEnvironment(themeId) {
         this.clearGroup(this.envGroup);
         const themes = {
-          1: { bg: 0x7dd3fc, fog: 0xbae6fd, ground: 0x4ade80, accent: 0xfacc15, light: 0xffffff },
-          2: { bg: 0x4c1d95, fog: 0x6d28d9, ground: 0x5b21b6, accent: 0x22d3ee, light: 0xe9d5ff },
-          3: { bg: 0x38bdf8, fog: 0xe0f2fe, ground: 0xf8fafc, accent: 0xf59e0b, light: 0xffffff },
-          4: { bg: 0x7f1d1d, fog: 0x9a3412, ground: 0x451a03, accent: 0xfb7185, light: 0xfed7aa },
-          5: { bg: 0x1e1b4b, fog: 0x4338ca, ground: 0x312e81, accent: 0xfbbf24, light: 0xf5d0fe }
+          1: { bg: 0x0a140d, fog: 0x0d1f12, ground: 0x2a2f2a, accent: 0xff8c2e, light: 0x9db8a4 },
+          2: { bg: 0x0d0a1a, fog: 0x170f2e, ground: 0x26222e, accent: 0x8b5cf6, light: 0xb8a8d8 },
+          3: { bg: 0x0a1018, fog: 0x101c2a, ground: 0x272c33, accent: 0xf5b53f, light: 0xa8bfd8 },
+          4: { bg: 0x140606, fog: 0x260b06, ground: 0x2e2220, accent: 0xff5a2e, light: 0xd8a888 },
+          5: { bg: 0x070714, fog: 0x111128, ground: 0x22222e, accent: 0xfbbf24, light: 0xc8b8e8 }
         };
         const t = themes[themeId] || themes[1];
         this.scene.background = new THREE.Color(t.bg);
-        this.scene.fog = new THREE.FogExp2(t.fog, 0.022);
-        this.envGroup.add(new THREE.HemisphereLight(t.light, 0x334155, 1.25));
-        const dir = new THREE.DirectionalLight(0xffffff, 1.35); dir.position.set(5, 10, 6);
-        const rim = new THREE.PointLight(t.accent, 1.8, 18); rim.position.set(-4, 4, -4);
+        this.scene.fog = new THREE.FogExp2(t.fog, 0.05);
+        this.envGroup.add(new THREE.HemisphereLight(t.light, 0x0a0a0f, 0.55));
+        const dir = new THREE.DirectionalLight(0xffe8c8, 0.85); dir.position.set(5, 10, 6);
+        const rim = new THREE.PointLight(0xff8c2e, 2.2, 16); rim.position.set(-4, 3.2, -4);
+        const torch2 = new THREE.PointLight(0xff8c2e, 2.2, 16); torch2.position.set(4, 3.2, 4); this.envGroup.add(torch2);
         this.envGroup.add(dir, rim);
 
-        const ped = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.7, 0.5, 24), new THREE.MeshToonMaterial({ color: t.ground, roughness: 0.75, metalness: 0.2 }));
-        ped.position.y = -0.25;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.06, 10, 48), new THREE.MeshToonMaterial({ color: t.accent, emissive: t.accent, emissiveIntensity: 0.7 }));
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.5, 8), new THREE.MeshToonMaterial({ color: t.ground }));
+        ped.position.y = -0.25; ped.rotation.y = Math.PI / 8;
+        for (let ri = 1; ri <= 3; ri++) {
+          const tileRing = new THREE.Mesh(new THREE.TorusGeometry(ri * 1.55, 0.035, 6, 8), new THREE.MeshToonMaterial({ color: 0x17181c }));
+          tileRing.rotation.x = Math.PI / 2; tileRing.rotation.z = Math.PI / 8; tileRing.position.y = 0.01;
+          this.envGroup.add(tileRing);
+        }
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(4.9, 0.05, 8, 8), new THREE.MeshToonMaterial({ color: t.accent, emissive: t.accent, emissiveIntensity: 0.55 }));
+        ring.rotation.z = Math.PI / 8;
         ring.rotation.x = Math.PI / 2; ring.position.y = 0.02;
         this.envGroup.add(ped, ring);
 
         for (let i = 0; i < 8; i++) {
-          const ang = (i / 8) * Math.PI * 2, r = 5.4 + (i % 2) * 1.1;
+          const ang = (i / 8) * Math.PI * 2 + Math.PI / 8, r = 6.4;
           const px = Math.cos(ang) * r, pz = Math.sin(ang) * r;
-          if (themeId === 1) {
-            const tr = new THREE.Group();
-            const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.2, 7), new THREE.MeshToonMaterial({ color: 0x5c3a21 })); tk.position.y = 0.6;
-            const cr = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.2, 7), new THREE.MeshToonMaterial({ color: 0x22c55e })); cr.position.y = 2.0;
-            tr.add(tk, cr); tr.position.set(px, 0, pz); this.envGroup.add(tr);
-          } else if (themeId === 2) {
-            const cy = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshToonMaterial({ color: i % 2 ? 0x38bdf8 : 0xa855f7, emissive: i % 2 ? 0x0284c7 : 0x7e22ce, emissiveIntensity: 0.6 }));
-            cy.scale.set(0.6, 2.1, 0.6); cy.position.set(px, 0.9, pz); this.envGroup.add(cy);
-          } else if (themeId === 3) {
-            const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.2, 10), new THREE.MeshToonMaterial({ color: 0xe2e8f0 }));
-            cl.position.set(px, 1.6, pz); this.envGroup.add(cl);
-          } else {
-            const ob = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.4, 0.55), new THREE.MeshToonMaterial({ color: 0x312e81, emissive: t.accent, emissiveIntensity: 0.25 }));
-            ob.position.set(px, 1.7, pz); this.envGroup.add(ob);
+          const pillar = new THREE.Group();
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 4.6, 8), new THREE.MeshToonMaterial({ color: 0x3a3d42 }));
+          shaft.position.y = 2.3;
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.35, 1.0), new THREE.MeshToonMaterial({ color: 0x2c2f34 }));
+          cap.position.y = 4.75;
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.4, 1.05), new THREE.MeshToonMaterial({ color: 0x2c2f34 }));
+          base.position.y = 0.2;
+          pillar.add(shaft, cap, base);
+          if (i % 2 === 0) {
+            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.14, 0.22, 8), new THREE.MeshToonMaterial({ color: 0x1c1c20 }));
+            bowl.position.y = 5.05;
+            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.62, 7), new THREE.MeshToonMaterial({ color: 0xffa02e, emissive: 0xff7a00, emissiveIntensity: 1.6 }));
+            flame.position.y = 5.45; flame.userData.spin = true;
+            const glow = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8c2e, transparent: true, opacity: 0.22 }));
+            glow.position.y = 5.45;
+            pillar.add(bowl, flame, glow);
           }
+          pillar.position.set(px, 0, pz);
+          this.envGroup.add(pillar);
         }
-
-        // アニメ風の雲＆浮遊岩
-        for (let i = 0; i < 6; i++) {
-          const cl = new THREE.Group();
-          const cm = new THREE.MeshToonMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
-          [[0,0,0,0.55],[0.55,-0.08,0,0.42],[-0.55,-0.08,0,0.42],[0.25,0.22,0,0.4]].forEach(([x,y,z,r]) => {
-            const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), cm); b.position.set(x,y,z); b.scale.y = 0.62; cl.add(b);
-          });
-          const ang = (i / 6) * Math.PI * 2 + 0.4;
-          cl.position.set(Math.cos(ang) * 7.2, 3.6 + (i % 3) * 0.8, Math.sin(ang) * 7.2);
-          cl.userData.spin = true; this.envGroup.add(cl);
-          const rock = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 6), new THREE.MeshToonMaterial({ color: t.ground }));
-          rock.rotation.x = Math.PI;
-          rock.position.set(Math.cos(ang + 0.5) * 5.9, 2.1 + (i % 2) * 0.7, Math.sin(ang + 0.5) * 5.9);
-          rock.userData.spin = true; this.envGroup.add(rock);
+        // 奥の石壁アーチ
+        for (let i = 0; i < 10; i++) {
+          const ang = (i / 10) * Math.PI * 2;
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 7.5, 0.6), new THREE.MeshToonMaterial({ color: 0x1e2026 }));
+          wall.position.set(Math.cos(ang) * 10.5, 3.4, Math.sin(ang) * 10.5);
+          wall.lookAt(0, 3.4, 0);
+          this.envGroup.add(wall);
         }
         const pGeo = new THREE.BufferGeometry();
         const pos = new Float32Array(75 * 3);
         for (let i = 0; i < 75; i++) { pos[i * 3] = (Math.random() - 0.5) * 14; pos[i * 3 + 1] = Math.random() * 6; pos[i * 3 + 2] = (Math.random() - 0.5) * 14; }
         pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        this.ambientParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: t.accent, size: 0.2, transparent: true, opacity: 0.95 }));
+        this.ambientParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xffa02e, size: 0.09, transparent: true, opacity: 0.85 }));
         this.envGroup.add(this.ambientParticles);
       },
 
@@ -1026,7 +1029,7 @@
           m.position.copy(a).add(b).multiplyScalar(0.5); m.position.y = 0.08; m.lookAt(b.x, 0.08, b.z); m.rotateY(Math.PI / 2);
           this.actorGroup.add(m);
         };
-        [['top', 0x991b1b], ['mid', 0x1d4ed8], ['bot', 0x15803d]].forEach(([k, col]) => {
+        [['top', 0x4a2c2c], ['mid', 0x2c3448], ['bot', 0x2c4232]].forEach(([k, col]) => {
           let prev = nodes.start;
           for (let i = 1; i <= routeLen; i++) { addBridge(prev, nodes[k + i], col); prev = nodes[k + i]; }
           addBridge(prev, nodes.boss, col);
@@ -1035,8 +1038,10 @@
         Object.entries(nodes).forEach(([k, pos]) => {
           const isBoss = k === 'boss';
           const c = k.startsWith('top') ? 0xef4444 : k.startsWith('mid') ? 0x3b82f6 : k.startsWith('bot') ? 0x22c55e : isBoss ? 0xe5b84b : 0x94a3b8;
-          const pad = new THREE.Mesh(new THREE.CylinderGeometry(isBoss ? 0.95 : 0.62, isBoss ? 1.1 : 0.72, 0.26, 16), new THREE.MeshToonMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }));
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(isBoss ? 0.95 : 0.62, isBoss ? 1.1 : 0.72, 0.3, 8), new THREE.MeshToonMaterial({ color: 0x3d4046 }));
           pad.position.copy(pos); this.actorGroup.add(pad);
+          const rune = new THREE.Mesh(new THREE.TorusGeometry(isBoss ? 0.72 : 0.44, 0.045, 6, 24), new THREE.MeshToonMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 }));
+          rune.rotation.x = Math.PI / 2; rune.position.set(pos.x, pos.y + 0.17, pos.z); this.actorGroup.add(rune);
           if (isBoss) {
             const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshToonMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.8 }));
             cr.position.set(pos.x, 1.35, pos.z); cr.userData.spin = true; this.actorGroup.add(cr);
