@@ -2401,9 +2401,9 @@
           stopBattleTimer(); AudioEngine.se('timeup');
           const b = state.battle;
           if (b.currentQuest && b.questPhase === 'open') {
-            b.questPhase = 'answer'; saveState(); render();
+            b.questPhase = 'answer'; b.timeoutWait = 8; saveState(); render();
             showToast(`⏰ 時間切れ！正解は「${b.currentQuest.answer}」`, 'danger');
-            setTimeout(() => { if (state.battle?.questPhase === 'answer') onWrongButtonClicked(); }, 2800);
+            startTimeoutWait();
           } else {
             showToast('⏰ 時間切れ！', 'danger');
           }
@@ -2411,6 +2411,28 @@
       }, 1000);
     }
     function stopBattleTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } if (state.battle) state.battle.timerRunning = false; }
+    let timeoutWaitInterval = null;
+    function startTimeoutWait() {
+      if (timeoutWaitInterval) clearInterval(timeoutWaitInterval);
+      timeoutWaitInterval = setInterval(() => {
+        const b = state.battle;
+        if (!b || b.questPhase !== 'answer' || b.timeoutWait == null) { clearInterval(timeoutWaitInterval); timeoutWaitInterval = null; return; }
+        b.timeoutWait -= 1;
+        if (b.timeoutWait <= 0) { proceedAfterTimeout(); return; }
+        saveState(); render();
+      }, 1000);
+    }
+    function proceedAfterTimeout() {
+      if (timeoutWaitInterval) { clearInterval(timeoutWaitInterval); timeoutWaitInterval = null; }
+      const b = state.battle;
+      if (!b || b.questPhase !== 'answer' || b.timeoutWait == null) return;
+      b.timeoutWait = null;
+      onWrongButtonClicked();
+    }
+    function clearTimeoutWait() {
+      if (timeoutWaitInterval) { clearInterval(timeoutWaitInterval); timeoutWaitInterval = null; }
+      if (state.battle) state.battle.timeoutWait = null;
+    }
     function stopAllTimers() { stopBattleTimer(); if (memoryTimeout) { clearTimeout(memoryTimeout); memoryTimeout = null; } if (telepathyInterval) { clearInterval(telepathyInterval); telepathyInterval = null; } }
 
     function startMemoryCurtain() {
@@ -2557,6 +2579,7 @@
     }
 
     function onWrongButtonClicked() {
+      clearTimeoutWait();
       const b = state.battle; if (!b) return;
       if (!b.shieldActive && invCount('doll') > 0 && !state.hiddenRun) {
         openModal(`
@@ -2735,7 +2758,7 @@
       checkPartyWipe();
     }
     function resolveAnswer(isCorrect) {
-      stopAllTimers();
+      stopAllTimers(); clearTimeoutWait();
       const b = state.battle; if (!b?.currentQuest) return;
       const q = b.currentQuest, respondents = [...b.selectedRespondents];
 
@@ -3733,7 +3756,7 @@
           else if (b.memoryHidden && b.questPhase !== 'answer') qBody = `<div class="bg-[#12101b] text-amber-300 rounded-xl p-4 text-center space-y-1.5"><div class="text-xs font-black">🌑 暗幕で隠しました！記憶を頼りにボードへ！</div><button onclick="state.battle.memoryHidden=false;render();" class="text-[10px] underline text-slate-400">緊急再表示</button></div>`;
         }
         const swHtml = q.isStopwatch ? `<div class="bg-[#12101b] text-white rounded-xl p-2.5 text-center space-y-1.5"><div class="text-xs text-amber-300 font-bold">⏱️ 伏せストップウォッチ（目標：${q.targetSec}秒）</div><div class="text-xl font-black">${b.stopwatchRunning ? '🙈 計測中…' : b.stopwatchResult ? `${b.stopwatchResult} 秒！` : '待機中'}</div><button onclick="toggleBlindStopwatch()" class="${b.stopwatchRunning ? 'crimson-btn' : 'emerald-btn'} px-5 py-1.5 rounded-xl text-xs">${b.stopwatchRunning ? '⏹️ ストップ！' : '▶️ スタート'}</button></div>` : '';
-        phaseHtml = `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl bg-indigo-700 text-white font-black text-xs border-2 border-[#1e1b2e]">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : `<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
+        phaseHtml = `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl bg-indigo-700 text-white font-black text-xs border-2 border-[#1e1b2e]">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : b.timeoutWait != null ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-sm font-black text-rose-700">⏰ 時間切れ！正解は…</div><div class="text-2xl font-black leading-snug">${q.answer}</div><div class="text-xs font-bold text-rose-700">みんなで正解・不正解を確認してね（あと${b.timeoutWait}秒で自動で進みます）</div></div><button onclick="proceedAfterTimeout()" class="w-full crimson-btn py-3.5 rounded-xl text-base">▶️ 次へ進む</button>` : `<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
       }
 
       return `
