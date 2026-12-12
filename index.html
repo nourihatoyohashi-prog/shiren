@@ -670,13 +670,6 @@
       { id: 'g_rare', title: 'レアハンター', desc: 'レアモンスターを撃破する', rewardText: '⏳砂時計の粉×2', item: 'hourglass', itemQty: 2, need: 1, metric: 'rareDefeat' },
       { id: 'g_nodmg', title: '完全無欠', desc: 'ボスをノーダメージで撃破', rewardText: 'レア秘宝', item: 'RARE', need: 1, metric: 'noDamageBoss' }
     ];
-    const KING_QUESTS = [
-      { id: 'k_rare', title: '黄金の魔物を討て', desc: 'レアモンスターを1体撃破せよ', rewardText: '800G', gil: 800, need: 1, metric: 'rareDefeat' },
-      { id: 'k_nodmg', title: '無傷の凱旋', desc: 'ボスをノーダメージで撃破せよ', rewardText: '✨エリクサー＋500G', gil: 500, item: 'elixir', need: 1, metric: 'noDamageBoss' },
-      { id: 'k_coop3', title: '絆の証明', desc: '協力問題に3回成功せよ', rewardText: '🪶フェニックスの羽', item: 'phoenix', need: 3, metric: 'coop' },
-      { id: 'k_weak4', title: '弱点の研究', desc: '弱点属性で4回正解せよ', rewardText: '⭐EXP+4', exp: 4, need: 4, metric: 'weak' },
-      { id: 'k_streak4', title: '不敗の勇者', desc: '4問連続で正解せよ', rewardText: '600G', gil: 600, need: 4, metric: 'streak' }
-    ];
     const NPC_TYPES = {
       merchant: { id: 'merchant', name: '行商人マルコ', icon: '🧙', skillName: '商売繁盛', desc: '3ターンごとに80Gを稼いでくる' },
       bard:     { id: 'bard', name: '吟遊詩人リラ', icon: '🎻', skillName: '応援歌', desc: '3ターンごとに次の制限時間+15秒＆全員MP+15' },
@@ -1671,7 +1664,7 @@
       if (!state.answeredThisFloor) state.answeredThisFloor = [];
       if (state.npc === undefined) state.npc = null;
       if (state.bossGate === undefined) state.bossGate = null;
-      if (state.kingQuest === undefined) state.kingQuest = null;
+      state.kingQuest = null; // 王様の依頼は廃止（旧セーブ互換のためフィールドのみ残す）
       (state.players || []).forEach(pl => { if (pl.mp === undefined) pl.mp = 0; });
       if (!state.difficulty) state.difficulty = 'normal';
       if (state.overdrive === undefined) state.overdrive = 0;
@@ -1731,15 +1724,38 @@
           setTimeout(() => { grantQuestReward(m, `📋 ギルドミッション達成！『${m.title}』`); saveState(); render(); }, 700);
         }
       });
-      const k = state.kingQuest;
-      if (k && k.accepted && !k.completed && questMetricValue(k.metric) >= k.need) {
-        k.completed = true;
-        setTimeout(() => { grantQuestReward(k, `👑 王様の依頼達成！『${k.title}』`); saveState(); render(); }, 1100);
-      }
     }
     function checkMissionAuto(ctx = {}) { checkQuestEvents(ctx); }
+    // ギルドミッションの進捗を「あと○回でクリア」形式で返す
+    function guildMissionProgress(m) {
+      const cur = Math.min(questMetricValue(m.metric), m.need);
+      if (m.completed || cur >= m.need) return { cur, pct: 100, text: '✅ クリア済み！報酬獲得済み' };
+      if (m.metric === 'allAnswered') {
+        const alive = state.players.filter(pl => pl.hp > 0);
+        const done = alive.filter(pl => (state.answeredThisFloor || []).includes(pl.id)).length;
+        const rest = alive.length - done;
+        return { cur, pct: alive.length ? Math.round(done / alive.length * 100) : 0, text: `回答済み ${done}/${alive.length}人・あと${rest}人回答でクリア` };
+      }
+      if (m.need > 1) {
+        if (m.metric === 'streak') return { cur, pct: Math.round(cur / m.need * 100), text: `${cur}/${m.need}問連続中・あと${m.need - cur}問連続正解でクリア` };
+        return { cur, pct: Math.round(cur / m.need * 100), text: `${cur}/${m.need}回達成・あと${m.need - cur}回でクリア` };
+      }
+      if (m.metric === 'noItemBoss') return { cur, pct: 0, text: state.itemUsedThisFloor ? '⚠️ アイテム使用済みのためこの階層では達成不可' : '未達成：アイテムを使わずにボスを撃破でクリア' };
+      if (m.metric === 'topBoss') {
+        const routeName = { top: '🔴上', mid: '🔵中', bot: '🟢下' }[state.selectedBranch];
+        return { cur, pct: 0, text: state.selectedBranch === 'top' ? '🔴上ルート進行中：ボスを撃破でクリア' : (routeName ? `現在${routeName}ルート：上ルートでボスを撃破でクリア` : '未達成：上ルートを選んでボスを撃破でクリア') };
+      }
+      if (m.metric === 'rareDefeat') return { cur, pct: 0, text: '未達成：あと1体、レアモンスターを撃破でクリア' };
+      if (m.metric === 'noDamageBoss') return { cur, pct: 0, text: '未達成：ボスをノーダメージで撃破でクリア' };
+      return { cur, pct: 0, text: '未達成' };
+    }
+    function guildMissionGoalText(m) {
+      if (m.metric === 'allAnswered') return `目標：全員が1回以上回答（${state.players.filter(pl => pl.hp > 0).length}人全員）`;
+      if (m.need > 1) return `目標：${m.need}${m.metric === 'streak' ? '問連続正解' : '回達成'}`;
+      return '目標：条件を満たしてクリア';
+    }
 
-    // ===== 階層開始セットアップ（ギルド／王様／ボス到達条件／デバフ告知） =====
+    // ===== 階層開始セットアップ（ギルドミッション告知／ボス到達条件／デバフ告知） =====
     function drawNewMission() {
       ensureStateDefaults();
       state.currentMission = null;
@@ -1751,27 +1767,29 @@
       const pool = [...GUILD_MISSIONS].sort(() => Math.random() - 0.5);
       state.guildMissions = pool.slice(0, 3).map(m => ({ ...m, completed: false }));
       setupBossGate();
-      const kq = KING_QUESTS[Math.floor(Math.random() * KING_QUESTS.length)];
-      state.kingQuest = { ...kq, accepted: false, completed: false, offered: false, floor: state.floor };
+      state.kingQuest = null;
+      state.guildAnnouncedFloor = 0;
       const deb = FLOOR_DEBUFFS[state.floor];
       setTimeout(() => {
         if (state.screen !== 'game') return;
         if (deb) showToast(`🌑 第${state.floor}階層のマイナス影響【${deb.name}】${deb.desc}`, 'danger');
-        showToast('📋 ギルドミッション3件が掲示された！（マップ画面で確認）', 'gold');
         if (state.bossGate) showToast(`🚪 ボス到達条件：${state.bossGate.desc}`, 'info');
       }, 900);
-      setTimeout(() => offerKingQuest(), 3400);
+      const announceFloor = state.floor;
+      setTimeout(() => announceGuildMissions(announceFloor), 1300);
     }
-    function offerKingQuest() {
-      const k = state.kingQuest;
-      if (!k || k.offered || k.accepted || state.screen !== 'game' || state.battle) return;
+    // 階層開始時にギルドミッション3件を全プレイヤーへ告知（openModal同期）
+    function announceGuildMissions(floor) {
+      if (state.screen !== 'game' || state.floor !== floor || state.guildAnnouncedFloor === floor) return;
       const modal = document.getElementById('modal-root');
-      if (modal && !modal.classList.contains('hidden')) { setTimeout(() => offerKingQuest(), 2500); return; }
-      k.offered = true; saveState();
-      openModal(`<div class="parchment rounded-2xl p-5 text-center space-y-3"><div class="text-4xl">👑</div><h3 class="text-lg font-black">王様の依頼</h3><div class="font-black text-base">『${k.title}』</div><p class="text-xs font-bold text-[#4a3219]">${k.desc}</p><div class="text-sm font-black text-amber-800">報酬：${k.rewardText}</div><div class="grid grid-cols-2 gap-2"><button onclick="declineKingQuest()" class="py-3 rounded-xl bg-slate-600 text-white font-black text-sm">断る</button><button onclick="acceptKingQuest()" class="gold-btn py-3 rounded-xl text-sm">受ける！</button></div></div>`);
+      if (state.battle || (modal && !modal.classList.contains('hidden'))) { setTimeout(() => announceGuildMissions(floor), 1800); return; }
+      state.guildAnnouncedFloor = floor; saveState();
+      const deb = FLOOR_DEBUFFS[state.floor];
+      const rows = (state.guildMissions || []).map((m, i) => `<div class="text-left bg-amber-100/80 border-2 border-amber-500/70 rounded-xl p-3 space-y-1"><div class="font-black text-sm text-[#2b1d12]">${i + 1}. 📋 『${m.title}』</div><div class="text-xs font-bold text-[#4a3219]">${m.desc}</div><div class="text-[11px] font-black text-sky-900">${guildMissionGoalText(m)}</div><div class="text-xs font-black text-amber-800">🎁 報酬：${m.rewardText}（達成で自動獲得）</div></div>`).join('');
+      const extra = `${deb ? `<div class="text-[11px] font-black text-purple-900">🌑 この階層のマイナス影響【${deb.name}】${deb.desc}</div>` : ''}${state.bossGate ? `<div class="text-[11px] font-black text-red-900">🚪 ボス到達条件：${state.bossGate.desc}</div>` : ''}`;
+      AudioEngine.se('quest');
+      openModal(`<div class="parchment rounded-2xl p-5 text-center space-y-3"><div class="text-4xl">📋</div><h3 class="text-lg font-black">第${floor}階層 ギルドミッション</h3><p class="text-xs font-bold text-[#4a3219]">この階層のミッションは3件！達成すると報酬を自動で獲得できます。進捗はマップ画面で「あと何回でクリアか」確認できます。</p>${rows}${extra}<button onclick="closeModal()" class="gold-btn w-full py-3 rounded-xl text-sm">✅ 確認した！</button></div>`);
     }
-    function acceptKingQuest() { if (state.kingQuest) state.kingQuest.accepted = true; closeModal(); saveState(); render(); showToast('👑 王様の依頼を受けた！', 'gold'); }
-    function declineKingQuest() { if (state.kingQuest) state.kingQuest = null; closeModal(); saveState(); render(); showToast('王様の依頼を断った…', 'info'); }
 
     // ===== ボス到達ミッション =====
     function battleStepsOf(branchKey) {
@@ -3658,8 +3676,7 @@
     function renderMapView() {
       const f = getCurrentFloorData();
       const deb = FLOOR_DEBUFFS[state.floor];
-      const guildHtml = (state.guildMissions || []).length ? `<div class="parchment rounded-xl p-3 space-y-1.5"><div class="font-black text-amber-900 text-xs">📋 ギルドミッション</div>${state.guildMissions.map(m => `<div class="flex items-center justify-between gap-2 text-xs ${m.completed ? 'opacity-60' : ''}"><span class="font-bold">${m.completed ? '✅' : '⬜'} ${m.title}：${m.desc}（${Math.min(questMetricValue(m.metric), m.need)}/${m.need}）</span><span class="shrink-0 font-black text-amber-800">報酬 ${m.rewardText}</span></div>`).join('')}</div>` : '';
-      const kingHtml = state.kingQuest?.accepted ? `<div class="rounded-xl p-3 bg-amber-950/70 border border-amber-400/60 text-xs flex items-center justify-between gap-2"><span class="font-bold text-amber-100">👑 王様の依頼『${state.kingQuest.title}』${state.kingQuest.desc}（${Math.min(questMetricValue(state.kingQuest.metric), state.kingQuest.need)}/${state.kingQuest.need}）${state.kingQuest.completed ? '✅' : ''}</span><span class="shrink-0 font-black text-amber-300">報酬 ${state.kingQuest.rewardText}</span></div>` : '';
+      const guildHtml = (state.guildMissions || []).length ? `<div class="parchment rounded-xl p-3 space-y-2"><div class="font-black text-amber-900 text-xs">📋 ギルドミッション（達成で報酬を自動獲得）</div>${state.guildMissions.map(m => { const pr = guildMissionProgress(m); return `<div class="space-y-1 ${m.completed ? 'opacity-60' : ''}"><div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold">${m.completed ? '✅' : '⬜'} ${m.title}：${m.desc}</span><span class="shrink-0 font-black text-amber-800">報酬 ${m.rewardText}</span></div><div class="flex items-center gap-2"><div class="flex-1 h-2 rounded-full bg-amber-900/20 overflow-hidden"><div class="h-full rounded-full ${m.completed ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${pr.pct}%"></div></div><span class="shrink-0 text-[11px] font-black ${m.completed ? 'text-emerald-800' : 'text-sky-900'}">${pr.text}</span></div></div>`; }).join('')}</div>` : '';
       const gateHtml = state.bossGate ? `<div class="rounded-xl p-3 ${state.bossGate.done ? 'bg-emerald-950/70 border-emerald-400/60' : 'bg-red-950/60 border-red-400/60'} border text-xs space-y-1"><div class="font-black text-white">🚪 ボス到達条件：${gateProgressText()}</div><div class="font-bold text-slate-200">${state.bossGate.desc}${state.bossGate.done ? '（扉は開いている）' : ''}</div>${!state.bossGate.done && state.nodeState === 'pre_boss' && state.bossGate.type !== 'gatekeeper' ? `<button onclick="returnToBranchSelect()" class="gold-btn w-full py-2 rounded-lg text-xs">🗺️ ルート選択へ戻って探しに行く</button>` : ''}${!state.bossGate.done && state.nodeState === 'pre_boss' && state.bossGate.type === 'gatekeeper' ? `<button onclick="fightGatekeeper()" class="crimson-btn w-full py-2 rounded-lg text-xs">👹 門番と戦う！</button>` : ''}</div>` : '';
       const switchHtml = (state.nodeState.startsWith('branch_') && !state.routeSwitchUsed) ? `<div class="rounded-xl p-2.5 bg-slate-800/80 border border-sky-400/50 text-xs space-y-1.5"><div class="font-black text-sky-200">🗺️ 網目マップ：隣ルートへ乗り換え（1階層1回）</div><div class="flex gap-1.5">${['top', 'mid', 'bot'].filter(k => k !== state.selectedBranch).map(k => `<button onclick="switchRoute('${k}')" class="flex-1 py-2 rounded-xl bg-sky-700 text-white font-black text-xs">${{ top: '🔴 上へ', mid: '🔵 中へ', bot: '🟢 下へ' }[k]}</button>`).join('')}</div></div>` : '';
       const relicHtml = (state.relics || []).length ? `<div class="rounded-xl p-2.5 bg-purple-950/70 border border-purple-400/50 text-xs font-bold text-purple-100">🔮 遺物：${state.relics.map(id => `${RELICS[id].icon}${RELICS[id].name}`).join(' ／ ')}</div>` : '';
@@ -3683,7 +3700,6 @@
           <div><div class="text-xs font-black text-[#f3ce6d]">第${f.num}階層：${f.name}</div><div class="text-[11px] text-slate-300">${f.subtitle}</div>${debHtml}</div>
           ${gateHtml}
           ${guildHtml}
-          ${kingHtml}
           ${npcHtml}
           ${relicHtml}
           ${switchHtml}
