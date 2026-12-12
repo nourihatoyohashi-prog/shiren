@@ -6,6 +6,7 @@
   <title>試練の迷宮 3D：完全完結マスター版</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet" />
@@ -1338,7 +1339,7 @@
     let savedRunSnapshot = null;
     let timerInterval = null, memoryTimeout = null, telepathyInterval = null;
 
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} if (typeof syncBroadcast === 'function') syncBroadcast(); }
     function loadStateOnBoot() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -2180,6 +2181,12 @@
               <option value="omega">🌟 創世の叡智神オメガ</option>
             </select>
             <button onclick="startNewGameFromSetup()" class="gold-btn w-full py-3.5 rounded-xl text-base">⚔️ 3D冒険をスタートする！</button>
+            <div class="parchment rounded-xl p-3 space-y-2">
+              <div class="text-xs font-black text-amber-900">📱 みんなのスマホで同期プレイ</div>
+              <button onclick="syncCreateRoom()" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-black text-sm">🏠 部屋を作る（進行役）</button>
+              <div class="flex gap-1.5"><input id="sync-room-code" inputmode="numeric" maxlength="6" placeholder="6桁コード" class="flex-1 bg-white border-2 border-amber-700 rounded-lg px-3 py-2 text-sm font-black text-center tracking-[0.3em]" /><button onclick="syncJoinRoom()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-black text-sm">入室</button></div>
+              <div id="sync-status" class="text-[11px] font-bold text-amber-900">部屋を作るとコードが出ます。参加者は同じページを開いてコードで入室！</div>
+            </div>
           </div>
         </div>
       `;
@@ -2391,6 +2398,79 @@
       const end = () => { wbDrawing = false; wbSave(); };
       c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
     });
+
+    // ===== スマホ同期プレイ（PeerJS・進行役が正） =====
+    let syncPeer = null, syncConns = [], syncRole = null, syncCode = null, syncTimer = null;
+    function syncSetStatus(msg) {
+      const el = document.getElementById('sync-status'); if (el) el.textContent = msg;
+      let badge = document.getElementById('sync-badge');
+      if (!badge) { badge = document.createElement('div'); badge.id = 'sync-badge';
+        badge.className = 'fixed right-3 top-3 z-40 px-3 py-1.5 rounded-full bg-indigo-700 text-white text-[11px] font-black border-2 border-white shadow';
+        document.body.appendChild(badge); }
+      badge.textContent = syncRole === 'host' ? `🏠 部屋 ${syncCode}（${syncConns.length}人接続中）` : syncRole === 'guest' ? `📱 部屋 ${syncCode} 同期中` : '';
+      badge.style.display = syncRole ? 'block' : 'none';
+      if (msg) showToast(msg, 'info');
+    }
+    function syncBroadcast() {
+      if (syncRole !== 'host' || !syncConns.length) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        const payload = JSON.stringify({ type: 'state', state });
+        syncConns.forEach(c => { try { c.send(payload); } catch (e) {} });
+      }, 120);
+    }
+    function syncCreateRoom() {
+      if (typeof Peer === 'undefined') return showToast('同期ライブラリを読み込めませんでした', 'danger');
+      syncCode = String(Math.floor(100000 + Math.random() * 900000));
+      syncPeer = new Peer('shiren-meikyu-' + syncCode);
+      syncPeer.on('open', () => { syncRole = 'host'; syncSetStatus(`部屋コードは ${syncCode} です！参加者に伝えてください`); });
+      syncPeer.on('connection', conn => {
+        syncConns.push(conn);
+        conn.on('open', () => { syncSetStatus('参加者が入室しました！'); conn.send(JSON.stringify({ type: 'state', state })); });
+        conn.on('data', raw => {
+          try { const m = JSON.parse(raw);
+            if (m.type === 'action' && typeof m.code === 'string') { eval(m.code); }
+            if (m.type === 'input') { const el = document.getElementById(m.id); if (el) el.value = m.value; }
+          } catch (e) {}
+        });
+        conn.on('close', () => { syncConns = syncConns.filter(c => c !== conn); syncSetStatus(''); });
+      });
+      syncPeer.on('error', e => showToast('同期エラー：' + e.type, 'danger'));
+      setInterval(() => { if (syncRole === 'host' && state.battle?.timerRunning) syncBroadcast(); }, 1000);
+    }
+    function syncJoinRoom() {
+      const code = (document.getElementById('sync-room-code')?.value || '').trim();
+      if (!/^\d{6}$/.test(code)) return showToast('6桁の部屋コードを入れてください', 'danger');
+      if (typeof Peer === 'undefined') return showToast('同期ライブラリを読み込めませんでした', 'danger');
+      syncCode = code; syncPeer = new Peer();
+      syncPeer.on('open', () => {
+        const conn = syncPeer.connect('shiren-meikyu-' + code, { reliable: true });
+        syncConns = [conn];
+        conn.on('open', () => { syncRole = 'guest'; syncSetStatus('入室しました！画面が同期されます'); });
+        conn.on('data', raw => {
+          try { const m = JSON.parse(raw);
+            if (m.type === 'state') { state = m.state; render(); if (typeof syncBgm === 'function') syncBgm(); }
+          } catch (e) {}
+        });
+        conn.on('close', () => { syncRole = null; syncSetStatus('接続が切れました'); });
+        conn.on('error', () => showToast('部屋に接続できませんでした。コードを確認してください', 'danger'));
+      });
+      syncPeer.on('error', e => showToast('同期エラー：' + e.type, 'danger'));
+    }
+    // ゲストの操作を進行役へ転送
+    document.addEventListener('click', e => {
+      if (syncRole !== 'guest') return;
+      const el = e.target.closest('[onclick]');
+      if (!el) return;
+      const code = el.getAttribute('onclick');
+      if (/Whiteboard|wbSetColor|wbClear|wbSwitch|syncJoinRoom|syncCreateRoom/.test(code)) return;
+      e.preventDefault(); e.stopPropagation();
+      try { syncConns[0].send(JSON.stringify({ type: 'action', code })); } catch (err) {}
+    }, true);
+    document.addEventListener('change', e => {
+      if (syncRole !== 'guest' || !e.target.id) return;
+      try { syncConns[0].send(JSON.stringify({ type: 'input', id: e.target.id, value: e.target.value })); } catch (err) {}
+    }, true);
     function renderMapView() {
       const f = getCurrentFloorData(), m = state.currentMission;
       let nodeHtml = '';
