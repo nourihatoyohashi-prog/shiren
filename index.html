@@ -815,6 +815,11 @@
           if (typeof THREE === 'undefined') throw new Error('THREE missing');
           this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
           this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.outputEncoding = THREE.sRGBEncoding;
+          this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          this.renderer.toneMappingExposure = 1.15;
+          this.renderer.shadowMap.enabled = true;
+          this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
           this.scene = new THREE.Scene();
           this.camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
           this.clock = new THREE.Clock();
@@ -886,8 +891,8 @@
         if (this.portalVortex) { this.vfxGroup.remove(this.portalVortex); this.portalVortex = null; }
         if (!active) return;
         const g = new THREE.Group();
-        const r1 = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.12, 10, 36), new THREE.MeshToonMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 1.4 }));
-        const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.08, 10, 36), new THREE.MeshToonMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.4 }));
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.12, 10, 36), new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 1.4 }));
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.08, 10, 36), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.4 }));
         g.add(r1, r2); g.position.set(0, 1.8, 0);
         this.portalVortex = g;
         this.vfxGroup.add(g);
@@ -941,6 +946,33 @@
         if (lbl) lbl.textContent = `🗺️ 3Dマップ：第${f.num}階層 ${f.name}`;
       },
 
+      stoneTexture(base, joint) {
+        if (this._stoneTex) return this._stoneTex;
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        const g = cv.getContext('2d');
+        g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+        const rows = 4, rh = 256 / rows;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * 64;
+          for (let c = -1; c < 3; c++) {
+            const x = c * 128 + off, y = r * rh;
+            const shade = 0.82 + Math.random() * 0.36;
+            g.fillStyle = `rgba(${Math.floor(90*shade)},${Math.floor(92*shade)},${Math.floor(98*shade)},1)`;
+            g.fillRect(x + 3, y + 3, 122, rh - 6);
+            for (let n = 0; n < 260; n++) {
+              g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.07)';
+              g.fillRect(x + 4 + Math.random() * 120, y + 4 + Math.random() * (rh - 8), 2, 2);
+            }
+          }
+        }
+        g.strokeStyle = joint; g.lineWidth = 5;
+        for (let r = 0; r <= rows; r++) { g.beginPath(); g.moveTo(0, r * rh); g.lineTo(256, r * rh); g.stroke(); }
+        const tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.encoding = THREE.sRGBEncoding;
+        this._stoneTex = tex;
+        return tex;
+      },
       buildEnvironment(themeId) {
         this.clearGroup(this.envGroup);
         const themes = {
@@ -954,19 +986,23 @@
         this.scene.background = new THREE.Color(t.bg);
         this.scene.fog = new THREE.FogExp2(t.fog, 0.05);
         this.envGroup.add(new THREE.HemisphereLight(t.light, 0x0a0a0f, 0.55));
-        const dir = new THREE.DirectionalLight(0xffe8c8, 0.85); dir.position.set(5, 10, 6);
+        const dir = new THREE.DirectionalLight(0xffe8c8, 1.0); dir.position.set(5, 10, 6);
+        dir.castShadow = true; dir.shadow.mapSize.set(1024, 1024);
+        dir.shadow.camera.left = -8; dir.shadow.camera.right = 8; dir.shadow.camera.top = 8; dir.shadow.camera.bottom = -8;
         const rim = new THREE.PointLight(0xff8c2e, 2.2, 16); rim.position.set(-4, 3.2, -4);
         const torch2 = new THREE.PointLight(0xff8c2e, 2.2, 16); torch2.position.set(4, 3.2, 4); this.envGroup.add(torch2);
         this.envGroup.add(dir, rim);
 
-        const ped = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.5, 8), new THREE.MeshToonMaterial({ color: t.ground }));
+        const stoneTex = this.stoneTexture('#23252a', '#101114'); stoneTex.repeat.set(3, 3);
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, map: stoneTex, roughness: 0.95, metalness: 0.02 }));
+        ped.receiveShadow = true;
         ped.position.y = -0.25; ped.rotation.y = Math.PI / 8;
         for (let ri = 1; ri <= 3; ri++) {
-          const tileRing = new THREE.Mesh(new THREE.TorusGeometry(ri * 1.55, 0.035, 6, 8), new THREE.MeshToonMaterial({ color: 0x17181c }));
+          const tileRing = new THREE.Mesh(new THREE.TorusGeometry(ri * 1.55, 0.035, 6, 8), new THREE.MeshStandardMaterial({ color: 0x17181c }));
           tileRing.rotation.x = Math.PI / 2; tileRing.rotation.z = Math.PI / 8; tileRing.position.y = 0.01;
           this.envGroup.add(tileRing);
         }
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(4.9, 0.05, 8, 8), new THREE.MeshToonMaterial({ color: t.accent, emissive: t.accent, emissiveIntensity: 0.55 }));
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(4.9, 0.05, 8, 8), new THREE.MeshStandardMaterial({ color: t.accent, emissive: t.accent, emissiveIntensity: 0.55 }));
         ring.rotation.z = Math.PI / 8;
         ring.rotation.x = Math.PI / 2; ring.position.y = 0.02;
         this.envGroup.add(ped, ring);
@@ -975,17 +1011,18 @@
           const ang = (i / 8) * Math.PI * 2 + Math.PI / 8, r = 6.4;
           const px = Math.cos(ang) * r, pz = Math.sin(ang) * r;
           const pillar = new THREE.Group();
-          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 4.6, 8), new THREE.MeshToonMaterial({ color: 0x3a3d42 }));
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 4.6, 12), new THREE.MeshStandardMaterial({ color: 0x8b9096, map: stoneTex, roughness: 0.92 }));
+          shaft.castShadow = true;
           shaft.position.y = 2.3;
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.35, 1.0), new THREE.MeshToonMaterial({ color: 0x2c2f34 }));
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.35, 1.0), new THREE.MeshStandardMaterial({ color: 0x2c2f34 }));
           cap.position.y = 4.75;
-          const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.4, 1.05), new THREE.MeshToonMaterial({ color: 0x2c2f34 }));
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.4, 1.05), new THREE.MeshStandardMaterial({ color: 0x2c2f34 }));
           base.position.y = 0.2;
           pillar.add(shaft, cap, base);
           if (i % 2 === 0) {
-            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.14, 0.22, 8), new THREE.MeshToonMaterial({ color: 0x1c1c20 }));
+            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.14, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0x1c1c20 }));
             bowl.position.y = 5.05;
-            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.62, 7), new THREE.MeshToonMaterial({ color: 0xffa02e, emissive: 0xff7a00, emissiveIntensity: 1.6 }));
+            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.62, 7), new THREE.MeshStandardMaterial({ color: 0xffa02e, emissive: 0xff7a00, emissiveIntensity: 1.6 }));
             flame.position.y = 5.45; flame.userData.spin = true;
             const glow = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8c2e, transparent: true, opacity: 0.22 }));
             glow.position.y = 5.45;
@@ -997,7 +1034,7 @@
         // 奥の石壁アーチ
         for (let i = 0; i < 10; i++) {
           const ang = (i / 10) * Math.PI * 2;
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 7.5, 0.6), new THREE.MeshToonMaterial({ color: 0x1e2026 }));
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 7.5, 0.6), new THREE.MeshStandardMaterial({ color: 0x6d7278, map: stoneTex, roughness: 0.97 }));
           wall.position.set(Math.cos(ang) * 10.5, 3.4, Math.sin(ang) * 10.5);
           wall.lookAt(0, 3.4, 0);
           this.envGroup.add(wall);
@@ -1025,7 +1062,7 @@
         });
         this.mapNodes = nodes;
         const addBridge = (a, b, color) => {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), 0.16, 0.45), new THREE.MeshToonMaterial({ color, roughness: 0.7 }));
+          const m = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), 0.16, 0.45), new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
           m.position.copy(a).add(b).multiplyScalar(0.5); m.position.y = 0.08; m.lookAt(b.x, 0.08, b.z); m.rotateY(Math.PI / 2);
           this.actorGroup.add(m);
         };
@@ -1038,12 +1075,13 @@
         Object.entries(nodes).forEach(([k, pos]) => {
           const isBoss = k === 'boss';
           const c = k.startsWith('top') ? 0xef4444 : k.startsWith('mid') ? 0x3b82f6 : k.startsWith('bot') ? 0x22c55e : isBoss ? 0xe5b84b : 0x94a3b8;
-          const pad = new THREE.Mesh(new THREE.CylinderGeometry(isBoss ? 0.95 : 0.62, isBoss ? 1.1 : 0.72, 0.3, 8), new THREE.MeshToonMaterial({ color: 0x3d4046 }));
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(isBoss ? 0.95 : 0.62, isBoss ? 1.1 : 0.72, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x878d94, roughness: 0.85, metalness: 0.08 }));
+          pad.castShadow = true; pad.receiveShadow = true;
           pad.position.copy(pos); this.actorGroup.add(pad);
-          const rune = new THREE.Mesh(new THREE.TorusGeometry(isBoss ? 0.72 : 0.44, 0.045, 6, 24), new THREE.MeshToonMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 }));
+          const rune = new THREE.Mesh(new THREE.TorusGeometry(isBoss ? 0.72 : 0.44, 0.045, 6, 24), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 }));
           rune.rotation.x = Math.PI / 2; rune.position.set(pos.x, pos.y + 0.17, pos.z); this.actorGroup.add(rune);
           if (isBoss) {
-            const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshToonMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.8 }));
+            const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.8 }));
             cr.position.set(pos.x, 1.35, pos.z); cr.userData.spin = true; this.actorGroup.add(cr);
           }
         });
@@ -1051,8 +1089,8 @@
         this.pawns = [];
         for (let i = 0; i < state.playerCount; i++) {
           const p = new THREE.Group();
-          const b = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 6), new THREE.MeshToonMaterial({ color: PAWN_COLORS[i], emissive: PAWN_COLORS[i], emissiveIntensity: 0.45 })); b.position.y = 0.35;
-          const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshToonMaterial({ color: 0xffffff, emissive: PAWN_COLORS[i], emissiveIntensity: 0.3 })); h.position.y = 0.75;
+          const b = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 6), new THREE.MeshStandardMaterial({ color: PAWN_COLORS[i], emissive: PAWN_COLORS[i], emissiveIntensity: 0.45 })); b.position.y = 0.35;
+          const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: PAWN_COLORS[i], emissiveIntensity: 0.3 })); h.position.y = 0.75;
           p.add(b, h); p.position.set(-4.6, 0.35, (i - (state.playerCount - 1) / 2) * 0.42);
           this.actorGroup.add(p); this.pawns.push(p);
         }
@@ -1073,7 +1111,7 @@
         this.monsterAnim = { type: 'idle', t: 0 };
         const root = new THREE.Group();
         root.userData = { id, parts: [] };
-        const mat = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, roughness: o.r ?? 0.45, metalness: o.m ?? 0.2, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 0.6, transparent: !!o.tr, opacity: o.op ?? 1 });
+        const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.45, metalness: o.m ?? 0.2, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 0.6, transparent: !!o.tr, opacity: o.op ?? 1 });
         const eye = (c = 0xff2244) => mat(c, { e: c, ei: 1.4, r: 0.1 });
 
         if (id === 'slime' || id === 'goldslime' || id === 'platking') {
