@@ -916,6 +916,28 @@
       { id: 'q211', attr: '感覚', players: '1人', time: 30, snd: 'count', title: '🎧 サウンド：何回鳴った？', q: '音をよく聞け！\n効果音は何回鳴った？', hint: '「もう1回聞く」で再再生できる', answer: '4回' },
       { id: 'q212', attr: '感覚', players: '1人', time: 30, snd: 'pitch', title: '🎧 サウンド：高いのはどっち？', q: '2つの音が鳴る。\n音が高いのは何番目？', hint: '2回聞き比べてみよう', answer: '2番目' },
       { id: 'q213', attr: '瞬発', players: '2人', time: 30, snd: 'rhythm', title: '🎧 サウンド：リズムの拍数', q: 'リズムを聞け！\n拍（音）は全部で何回鳴った？', hint: '指で数えながら聞こう', answer: '6回' },
+      // 画面操作型ミニゲーム（21種）
+      { id: 'mg01', attr: '論理', players: '1人', time: 45, mg: 'maze', title: '🌀 迷路脱出', q: '画面の迷路を進んでゴールへ脱出しろ！\n指でなぞるかボタンで移動', hint: '行き止まりは早めに引き返そう', answer: 'ゴール到達で正解' },
+      { id: 'mg02', attr: '感覚', players: '1人', time: 60, mg: 'blocks', title: '🧱 ブロック積み', q: '落ちてくるブロックを積んで6段の高さにしろ！\n段差2以上で崩れる（ライフ3）', hint: '平らに積むのがコツ', answer: '6段到達で正解' },
+      { id: 'mg03', attr: '瞬発', players: '1人', time: 30, mg: 'timing', title: '🎯 タイミングバー', q: '動くゲージが緑ゾーンに来た瞬間にタップ！\n3回連続成功でクリア', hint: 'だんだん速くなる。呼吸を整えて', answer: '3回連続成功で正解' },
+      { id: 'mg04', attr: '瞬発', players: '1人', time: 15, mg: 'tap', title: '👊 連打バトル', q: '制限時間内に指定回数タップ連打しろ！', hint: '両手の指を交互に使うと速い', answer: '指定回数到達で正解' },
+      { id: 'mg05', attr: '記憶', players: '1人', time: 75, mg: 'memory', title: '🃏 神経衰弱', q: 'カードをめくって全6ペアをそろえろ！', hint: 'めくった場所を声に出して覚えよう', answer: '全ペア完成で正解' },
+      { id: 'mg06', attr: '瞬発', players: '1人', time: 30, mg: 'color', title: '🎨 色タッチ', q: '指示された色のスライムをタップ！8回正解でクリア\nミス3回で失敗', hint: '色と記号の両方を見よう', answer: '8回正解で正解' },
+      { id: 'mg07', attr: '感覚', players: '1人', time: 40, mg: 'trace', title: '✏️ なぞり書き', q: '点線の図形を指でなぞって80%以上たどろう！', hint: 'ゆっくり大きく、線の上をなぞろう', answer: '80%以上なぞれば正解' },
+      { id: 'mg08', attr: '論理', players: '1人', time: 90, mg: 'slide', title: '🧩 スライドパズル', q: '3×3パズルで数字1〜8を順に並べろ！', hint: '上の段からそろえると崩れにくい', answer: '完成で正解' },
+      { id: 'mg09', attr: '瞬発', players: '1人', time: 45, mg: 'fishing', title: '🎣 釣りゲーム', q: '魚が食いついた瞬間にタップして合わせ、\n連打で引き上げろ！チャンス3回', hint: '「！」が出たら即タップ。早すぎ注意', answer: '釣り上げれば正解' },
+      { id: 'mg10', attr: '感覚', players: '1人', time: 45, mg: 'archery', title: '🏹 弓矢射的', q: '引っ張って離して的を射ろ！\n3射中2射命中でクリア', hint: '点線の軌道を見て角度と強さを調整', answer: '2射命中で正解' },
+      { id: 'mg11', attr: '瞬発', players: '1人', time: 45, mg: 'catch', title: '🧺 磁石キャッチ', q: '落ちてくるお宝をカゴで10個キャッチ！\n爆弾は避けろ（ライフ3）', hint: '指ドラッグでカゴを動かせる', answer: 'お宝10個で正解' },
+      { id: 'mg12', attr: '瞬発', players: '1人', time: 45, mg: 'numbers', title: '🔢 数字タッチ', q: '1から16まで順番に数字をタッチしろ！', hint: '次の数字を先に探しながら押そう', answer: '16まで完了で正解' },
+      { id: 'mg13', attr: '感覚', players: '1人', time: 60, mg: 'spot', title: '🔍 間違い探し', q: '左右の絵で違う1マスをタップ！3回見つけろ\nミス3回で失敗', hint: '行ごとに左から比べよう', answer: '3回発見で正解' },
+      { id: 'mg14', attr: '瞬発', players: '1人', time: 40, mg: 'rhythm', title: '🎵 リズムタップ', q: '音に合わせて流れるノーツが判定ラインに来たらタップ！\n8回ヒットでクリア', hint: '拍を数えながら体でリズムを取ろう', answer: '8回ヒットで正解' },
+      { id: 'mg15', attr: '論理', players: '1人', time: 60, mg: 'snake', title: '🐍 スネーク', q: 'ヘビを操作してリンゴを5個食べろ！\n壁と自分の体にぶつかると失敗', hint: '大きく回って方向転換しよう', answer: 'リンゴ5個で正解' },
+      { id: 'mg16', attr: '瞬発', players: '1人', time: 60, mg: 'breakout', title: '🧱 ブロック崩し', q: 'バーでボールを跳ね返してブロックを10個壊せ！\nボールを落とすとライフ減少（3回）', hint: 'バーの端で当てると角度が変わる', answer: '10個破壊で正解' },
+      { id: 'mg17', attr: '論理', players: '1人', time: 40, mg: 'dice', title: '🎲 サイコロ勝負', q: '敵より大きい合計の目を出せ！\n振り直しは2回まで。引くか勝負か判断しろ', hint: '敵の合計と比べて、勝てない目は振り直そう', answer: '敵より大きい目で正解' },
+      { id: 'mg18', attr: '論理', players: '1人', time: 45, mg: 'janken', title: '✊ ジャンケン連勝', q: '敵のクセを読んでジャンケン3連勝しろ！', hint: '敵は決まった手を出しやすい。その手に勝つ手を出そう', answer: '3連勝で正解' },
+      { id: 'mg19', attr: '記憶', players: '1人', time: 45, mg: 'callresp', title: '🥁 コール＆レスポンス', q: 'お手本のリズムを聞いて、同じリズムで5回タップして再現しろ！', hint: '拍の間隔を口で数えながら聞こう', answer: 'リズム再現で正解' },
+      { id: 'mg20', attr: '瞬発', players: '1人', time: 40, mg: 'karate', title: '🥋 カラテ家', q: '飛んでくる物を拍に合わせてチョップで割れ！\n10個中7個割ればクリア', hint: '緑ゾーンに入った瞬間にチョップ', answer: '7個割れば正解' },
+      { id: 'mg21', attr: '感覚', players: '1人', time: 30, mg: 'chorus', title: '🎼 合唱', q: '指示に合わせてボタンを押して歌い、離して休め！\n一致率75%以上でクリア', hint: '指示の音（高い＝開ける／低い＝閉じる）も聞こう', answer: '一致率75%以上で正解' },
       // 2人専用協力問題
       { id: 'q301', attr: '協力', players: '2人', time: 60, duoOnly: true, title: '🎭 ジェスチャー伝言', q: '1人がお題「動物」を声を出さずジェスチャーで伝え、もう1人が当てよ！3問中2問正解で成功', hint: '耳・しっぽ・鳴き方を体で表現しよう', answer: '3問中2問当てれば正解' },
       { id: 'q302', attr: '協力', players: '2人', time: 40, duoOnly: true, title: '🪞 シンクロポーズ', q: '「せーの」の声だけで、2人同時に同じポーズを取れ！3回中2回そろえば成功', hint: 'ガッツポーズ・ピース・両手バンザイが王道', answer: '3回中2回そろえば正解' },
@@ -2214,7 +2236,7 @@
 
     function getAllQuests() { return [...DEFAULT_QUIZZES, ...(state.customQuests || [])]; }
     function drawQuestForBattle(forcePlayers = null) {
-      stopAllTimers();
+      stopAllTimers(); if (typeof closeMinigame === 'function') closeMinigame();
       const b = state.battle; if (!b) return;
       AudioEngine.se('ui');
       let forced = forcePlayers;
@@ -2232,6 +2254,15 @@
       if (!forced && isDuo() && Math.random() < 0.3) {
         const duoPool = pool.filter(x => x.duoOnly);
         if (duoPool.length) q = duoPool[Math.floor(Math.random() * duoPool.length)];
+      }
+      if (!b.isSpecialOath && (!forced || forced === '1人')) {
+        const mgPool = pool.filter(x => x.mg);
+        const normalPool = pool.filter(x => !x.mg);
+        if (mgPool.length && normalPool.length) {
+          q = Math.random() < 0.2
+            ? mgPool[Math.floor(Math.random() * mgPool.length)]
+            : normalPool[Math.floor(Math.random() * normalPool.length)];
+        }
       }
       state.usedQuestIds.push(q.id);
       b.currentQuest = q; b.questPhase = 'preview'; b.timedOut = false; b.coopTimedOut = false; b.timeoutWait = null; b.hintShown = false; b.memoryRevealed = false; b.memoryHidden = false; b.stopwatchRunning = false; b.stopwatchResult = null;
@@ -2373,6 +2404,1088 @@
         [0, 0.4, 0.8, 1.4, 1.8, 2.2].forEach((t, i) => AudioEngine.note(i % 2 ? 660 : 440, 0.14, 'triangle', d, 0.32, t, 2500));
       }
     }
+    // ===== 画面操作型ミニゲーム（21種） =====
+    let mgSession = null;
+    function mgPhaseHtml(q, b) {
+      const names = b.selectedRespondents.map(id => { const p = state.players.find(x => x.id === id); return p ? `${p.avatar}${p.name}` : ''; }).join('・');
+      return `<div class="parchment rounded-2xl p-4 text-center space-y-2.5 border-2 border-purple-500">
+        <div class="text-lg font-black">${q.title}</div>
+        <div class="text-sm font-black text-purple-800">🎮 ${names} が挑戦中！</div>
+        <div class="text-xs font-bold text-slate-600">操作は回答者のスマホで行います。みんなで応援しよう！</div>
+        <div class="text-base font-black text-rose-700">⏱️ 残り <span id="battle-timer-val">${b.timerSec}秒</span></div>
+        <button onclick="startMinigame(true)" class="gold-btn w-full py-2.5 rounded-xl text-sm">🎮 ミニゲーム画面を開く</button>
+      </div>`;
+    }
+    function closeMinigame() {
+      if (mgSession) {
+        mgSession.done = true;
+        mgSession.timers.forEach(id => { clearInterval(id); clearTimeout(id); });
+        if (mgSession.raf) cancelAnimationFrame(mgSession.raf);
+        mgSession.cleanups.forEach(f => { try { f(); } catch (e) {} });
+        mgSession = null;
+      }
+      const ov = document.getElementById('mg-overlay');
+      if (ov) ov.remove();
+    }
+    function finishMinigame(ok, msg) {
+      const s = mgSession;
+      if (!s || s.done) return;
+      s.done = true;
+      s.timers.forEach(id => { clearInterval(id); clearTimeout(id); });
+      if (s.raf) cancelAnimationFrame(s.raf);
+      AudioEngine.se(ok ? 'correct' : 'wrong');
+      const res = document.getElementById('mg-result');
+      if (res) {
+        res.style.display = 'flex';
+        res.innerHTML = `<div class="text-5xl">${ok ? '🎉' : '💥'}</div><div class="text-2xl font-black ${ok ? 'text-emerald-300' : 'text-rose-300'}">${ok ? 'クリア！' : '失敗…'}</div><div class="text-sm font-bold text-white">${msg || ''}</div>`;
+      }
+      setTimeout(() => {
+        closeMinigame();
+        if (!state.battle || state.battle.questPhase !== 'open') return;
+        if (ok) resolveAnswer(true); else onWrongButtonClicked();
+      }, 1000);
+    }
+    function mgCanvas(area, w, h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.style.cssText = `width:100%;max-width:${w}px;height:auto;border-radius:14px;border:3px solid #e5b84b;background:#141126;touch-action:none;display:block;margin:0 auto`;
+      area.appendChild(c);
+      return [c, c.getContext('2d')];
+    }
+    function mgPos(canvas, e, w, h) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width * w, y: (e.clientY - r.top) / r.height * h };
+    }
+    function mgBtn(parent, label, cls, fn) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.innerHTML = label;
+      b.className = cls || 'px-4 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-sm border-2 border-[#1e1b2e] active:scale-95';
+      b.addEventListener('click', fn);
+      parent.appendChild(b);
+      return b;
+    }
+    function mgShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    function startMinigame(reopen) {
+      const b = state.battle;
+      if (!b?.currentQuest?.mg || b.questPhase !== 'open') return;
+      if (document.getElementById('mg-overlay')) return;
+      closeMinigame();
+      const q = b.currentQuest;
+      const names = b.selectedRespondents.map(id => { const p = state.players.find(x => x.id === id); return p ? `${p.avatar}${p.name}` : ''; }).join('・');
+      const ov = document.createElement('div');
+      ov.id = 'mg-overlay';
+      ov.className = 'fixed inset-0 z-40 overflow-y-auto';
+      ov.style.background = 'radial-gradient(circle at 50% 30%, #2a2148, #0b0916 78%)';
+      ov.innerHTML = `<div class="min-h-full flex flex-col items-center justify-center px-3 py-4 space-y-2 relative">
+        <div class="text-amber-200 font-black text-lg text-center">${q.title}</div>
+        <div class="text-slate-200 text-xs font-bold text-center whitespace-pre-line">${q.q}</div>
+        <div class="flex items-center gap-3"><span class="text-xs font-black text-purple-200">🎮 ${names}</span><span id="mg-timer" class="text-xl font-black text-rose-300">⏱️ ${b.timerSec}秒</span></div>
+        <div id="mg-status" class="text-amber-100 font-black text-sm text-center min-h-[20px]"></div>
+        <div id="mg-area" class="w-full max-w-[400px] space-y-2"></div>
+        <div id="mg-result" style="display:none" class="absolute inset-0 flex-col items-center justify-center gap-2 bg-black/70 rounded-none"></div>
+      </div>`;
+      document.body.appendChild(ov);
+      const session = { done: false, timers: [], cleanups: [], raf: null };
+      mgSession = session;
+      const statusEl = ov.querySelector('#mg-status');
+      const api = {
+        floor: state.floor || 1,
+        status: t => { statusEl.innerHTML = t; },
+        win: msg => finishMinigame(true, msg),
+        lose: msg => finishMinigame(false, msg),
+        every: (ms, fn) => { const id = setInterval(fn, ms); session.timers.push(id); return id; },
+        after: (ms, fn) => { const id = setTimeout(fn, ms); session.timers.push(id); return id; },
+        raf: fn => { const loop = t => { if (session.done) return; fn(t); if (!session.done) session.raf = requestAnimationFrame(loop); }; session.raf = requestAnimationFrame(loop); },
+        on: (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); session.cleanups.push(() => el.removeEventListener(ev, fn, opt)); },
+        note: (f, d = 0.15, type = 'sine', vol = 0.3, delay = 0) => { AudioEngine.resume(); if (AudioEngine.ctx) AudioEngine.note(f, d, type, AudioEngine.seGain, vol, delay, 3200); },
+        se: t => AudioEngine.se(t)
+      };
+      const timerEl = ov.querySelector('#mg-timer');
+      api.every(200, () => {
+        if (!state.battle || state.battle.questPhase !== 'open') { closeMinigame(); return; }
+        timerEl.textContent = `⏱️ ${state.battle.timerSec}秒`;
+        timerEl.className = state.battle.timerSec <= 5 ? 'text-xl font-black text-red-400 animate-pulse' : 'text-xl font-black text-rose-300';
+      });
+      const game = MG_GAMES[q.mg];
+      if (game) game(ov.querySelector('#mg-area'), api);
+      else api.lose('ミニゲームが見つかりません');
+    }
+    const MG_GAMES = {
+      // 1. 迷路脱出
+      maze(area, api) {
+        const n = 7 + api.floor * 2; // 9〜15
+        const cells = Array.from({ length: n * n }, () => ({ v: false, r: true, d: true }));
+        const stack = [0]; cells[0].v = true;
+        while (stack.length) {
+          const cur = stack[stack.length - 1], cx = cur % n, cy = Math.floor(cur / n);
+          const opts = [];
+          if (cx > 0 && !cells[cur - 1].v) opts.push([-1, 0, cur - 1]);
+          if (cx < n - 1 && !cells[cur + 1].v) opts.push([1, 0, cur + 1]);
+          if (cy > 0 && !cells[cur - n].v) opts.push([0, -1, cur - n]);
+          if (cy < n - 1 && !cells[cur + n].v) opts.push([0, 1, cur + n]);
+          if (!opts.length) { stack.pop(); continue; }
+          const [dx, dy, nxt] = opts[Math.floor(Math.random() * opts.length)];
+          if (dx === 1) cells[cur].r = false; if (dx === -1) cells[nxt].r = false;
+          if (dy === 1) cells[cur].d = false; if (dy === -1) cells[nxt].d = false;
+          cells[nxt].v = true; stack.push(nxt);
+        }
+        let px = 0, py = 0, steps = 0;
+        const [cv, ctx] = mgCanvas(area, 360, 360);
+        const cs = 360 / n;
+        function draw() {
+          ctx.fillStyle = '#1b1730'; ctx.fillRect(0, 0, 360, 360);
+          ctx.fillStyle = '#14532d'; ctx.fillRect((n - 1) * cs, (n - 1) * cs, cs, cs);
+          ctx.font = `${cs * 0.8}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🏁', (n - 0.5) * cs, (n - 0.5) * cs);
+          ctx.strokeStyle = '#e5b84b'; ctx.lineWidth = 3; ctx.beginPath();
+          for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+            const c = cells[y * n + x];
+            if (c.r) { ctx.moveTo((x + 1) * cs, y * cs); ctx.lineTo((x + 1) * cs, (y + 1) * cs); }
+            if (c.d) { ctx.moveTo(x * cs, (y + 1) * cs); ctx.lineTo((x + 1) * cs, (y + 1) * cs); }
+          }
+          ctx.stroke();
+          ctx.strokeRect(1, 1, 358, 358);
+          ctx.fillText('🧙', (px + 0.5) * cs, (py + 0.5) * cs);
+        }
+        function move(dx, dy) {
+          const c = cells[py * n + px];
+          if (dx === 1 && (px >= n - 1 || c.r)) return;
+          if (dx === -1 && (px <= 0 || cells[py * n + px - 1].r)) return;
+          if (dy === 1 && (py >= n - 1 || c.d)) return;
+          if (dy === -1 && (py <= 0 || cells[(py - 1) * n + px].d)) return;
+          px += dx; py += dy; steps++; api.se('tick'); draw();
+          api.status(`🌀 ${steps}歩　ゴールまで進め！`);
+          if (px === n - 1 && py === n - 1) api.win(`${steps}歩で迷路を脱出した！`);
+        }
+        let sx = 0, sy = 0;
+        api.on(cv, 'pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+        api.on(cv, 'pointermove', e => {
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          if (Math.abs(dx) < 26 && Math.abs(dy) < 26) return;
+          if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy));
+          sx = e.clientX; sy = e.clientY;
+        });
+        const pad = document.createElement('div');
+        pad.className = 'grid grid-cols-3 gap-1.5 max-w-[220px] mx-auto';
+        area.appendChild(pad);
+        const mk = (label, fn) => mgBtn(pad, label, 'py-3 rounded-xl bg-indigo-700 text-white font-black text-lg border-2 border-[#1e1b2e] active:scale-95', fn);
+        pad.appendChild(document.createElement('div')); mk('⬆️', () => move(0, -1)); pad.appendChild(document.createElement('div'));
+        mk('⬅️', () => move(-1, 0)); mk('⬇️', () => move(0, 1)); mk('➡️', () => move(1, 0));
+        api.status('🌀 指でなぞるかボタンでゴールへ！');
+        draw();
+      },
+      // 2. ブロック積み
+      blocks(area, api) {
+        const cols = 6, rows = 9, cs = 40;
+        const heights = Array(cols).fill(0);
+        const placed = []; // {x,y,color}
+        const colors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899'];
+        let fx = 2, fy = rows - 1, color = colors[0], lives = 3, locked = false;
+        const [cv, ctx] = mgCanvas(area, cols * cs, rows * cs);
+        function restY() { return Math.max(heights[fx], heights[fx + 1]); }
+        function newBlock() { fx = 2; fy = rows - 1; color = colors[Math.floor(Math.random() * colors.length)]; locked = false; }
+        function draw() {
+          ctx.fillStyle = '#141126'; ctx.fillRect(0, 0, cols * cs, rows * cs);
+          ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+          for (let i = 0; i <= cols; i++) { ctx.beginPath(); ctx.moveTo(i * cs, 0); ctx.lineTo(i * cs, rows * cs); ctx.stroke(); }
+          ctx.strokeStyle = '#facc15'; ctx.setLineDash([6, 4]); ctx.beginPath();
+          ctx.moveTo(0, (rows - 6) * cs); ctx.lineTo(cols * cs, (rows - 6) * cs); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('目標6段', 4, (rows - 6) * cs - 4);
+          placed.forEach(p => { ctx.fillStyle = p.color; ctx.fillRect(p.x * cs + 2, (rows - 1 - p.y) * cs + 2, cs * 2 - 4, cs - 4); });
+          if (!locked) { ctx.fillStyle = color; ctx.fillRect(fx * cs + 2, (rows - 1 - fy) * cs + 2, cs * 2 - 4, cs - 4); }
+        }
+        function lock() {
+          locked = true;
+          const diff = Math.abs(heights[fx] - heights[fx + 1]);
+          if (diff >= 2) {
+            lives--; api.se('wrong');
+            api.status(`💥 段差で崩れた！残りライフ ${'❤️'.repeat(Math.max(0, lives))}`);
+            if (lives <= 0) { draw(); return api.lose('ブロックが崩れてしまった…'); }
+          } else {
+            const y = restY();
+            placed.push({ x: fx, y, color });
+            heights[fx] = y + 1; heights[fx + 1] = y + 1;
+            api.se('item');
+            const top = Math.max(...heights);
+            api.status(`🧱 現在 ${top}段 / 目標6段　ライフ ${'❤️'.repeat(lives)}`);
+            if (top >= 6) { draw(); return api.win('6段積み上げた！'); }
+          }
+          newBlock(); draw();
+        }
+        api.every(420, () => { if (locked) return; if (fy <= restY()) lock(); else { fy--; draw(); } });
+        const row = document.createElement('div'); row.className = 'flex gap-2 justify-center'; area.appendChild(row);
+        mgBtn(row, '⬅️ 左', 'flex-1 py-3.5 rounded-xl bg-indigo-700 text-white font-black text-base border-2 border-[#1e1b2e] active:scale-95', () => { if (!locked && fx > 0) { fx--; draw(); } });
+        mgBtn(row, '⬇️ 落とす', 'flex-1 py-3.5 rounded-xl bg-amber-600 text-white font-black text-base border-2 border-[#1e1b2e] active:scale-95', () => { if (!locked) { fy = restY(); lock(); } });
+        mgBtn(row, '右 ➡️', 'flex-1 py-3.5 rounded-xl bg-indigo-700 text-white font-black text-base border-2 border-[#1e1b2e] active:scale-95', () => { if (!locked && fx < cols - 2) { fx++; draw(); } });
+        api.status('🧱 段差2以上だと崩れる！6段積もう');
+        draw();
+      },
+      // 3. タイミングバー
+      timing(area, api) {
+        let streak = 0, pos = 0, dir = 1, zoneStart = 40, zoneW = 20, last = performance.now();
+        const bar = document.createElement('div');
+        bar.className = 'relative h-14 rounded-2xl bg-slate-800 border-2 border-amber-400 overflow-hidden';
+        bar.innerHTML = `<div id="mg-zone" class="absolute top-0 h-full bg-emerald-400/80"></div><div id="mg-marker" class="absolute top-0 h-full w-2 bg-white shadow"></div>`;
+        area.appendChild(bar);
+        const zone = bar.querySelector('#mg-zone'), marker = bar.querySelector('#mg-marker');
+        function newZone() { zoneW = Math.max(10, 22 - streak * 4); zoneStart = 8 + Math.random() * (84 - zoneW); zone.style.left = zoneStart + '%'; zone.style.width = zoneW + '%'; }
+        newZone();
+        api.raf(t => {
+          const dt = Math.min(50, t - last); last = t;
+          pos += dir * dt * (0.055 + streak * 0.02);
+          if (pos >= 100) { pos = 100; dir = -1; } if (pos <= 0) { pos = 0; dir = 1; }
+          marker.style.left = `calc(${pos}% - 4px)`;
+        });
+        function tap() {
+          if (pos >= zoneStart && pos <= zoneStart + zoneW) {
+            streak++; api.note(660 + streak * 160, 0.18, 'sine', 0.32);
+            api.status(`🎯 ナイス！連続 ${streak} / 3回`);
+            if (streak >= 3) return api.win('3回連続で緑ゾーンに止めた！');
+            newZone();
+          } else {
+            streak = 0; api.se('wrong');
+            api.status('💦 はずれた！連続リセット…もう一度');
+            newZone();
+          }
+        }
+        api.on(bar, 'pointerdown', tap);
+        mgBtn(area, '🎯 ここだ！タップ', 'w-full py-5 rounded-2xl bg-rose-600 text-white font-black text-xl border-2 border-[#1e1b2e] active:scale-95', tap);
+        api.status('🎯 緑ゾーンで3回連続タップ！');
+      },
+      // 4. 連打バトル
+      tap(area, api) {
+        const target = 30 + api.floor * 5;
+        let count = 0;
+        const disp = document.createElement('div');
+        disp.className = 'text-center text-4xl font-black text-amber-200 py-2';
+        disp.textContent = `0 / ${target}`;
+        area.appendChild(disp);
+        const btn = mgBtn(area, '👊 連打！！', 'w-full py-10 rounded-3xl bg-rose-600 text-white font-black text-3xl border-4 border-amber-300 active:scale-95 select-none', () => {
+          count++; disp.textContent = `${count} / ${target}`;
+          btn.style.transform = `scale(${0.95 + Math.random() * 0.08})`;
+          if (count % 10 === 0) api.note(500 + count * 8, 0.1, 'square', 0.18);
+          if (count >= target) api.win(`${target}回連打達成！`);
+        });
+        api.status(`👊 ${target}回タップしろ！`);
+      },
+      // 5. 神経衰弱
+      memory(area, api) {
+        const emojis = mgShuffle(['🍎', '🐶', '🚗', '⚽', '🎸', '🌸', '🐙', '🍦']).slice(0, 6);
+        const deck = mgShuffle([...emojis, ...emojis]);
+        let open = [], matched = 0, moves = 0, busy = false;
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-4 gap-2';
+        area.appendChild(grid);
+        deck.forEach((em, i) => {
+          const card = mgBtn(grid, '❓', 'py-4 rounded-xl bg-indigo-800 text-3xl border-2 border-amber-400 active:scale-95', () => {
+            if (busy || card.dataset.done || open.includes(card)) return;
+            card.textContent = em; card.classList.replace('bg-indigo-800', 'bg-amber-100');
+            open.push(card); api.se('tick');
+            if (open.length === 2) {
+              moves++;
+              const [a, b2] = open; open = [];
+              if (a.textContent === b2.textContent) {
+                a.dataset.done = b2.dataset.done = '1'; matched++;
+                api.note(784, 0.2, 'sine', 0.3); api.note(1046, 0.25, 'sine', 0.3, 0.12);
+                api.status(`🃏 ペア ${matched} / 6　手数 ${moves}`);
+                if (matched >= 6) api.win(`全ペア完成！（${moves}手）`);
+              } else {
+                busy = true;
+                api.after(750, () => {
+                  [a, b2].forEach(c => { c.textContent = '❓'; c.classList.replace('bg-amber-100', 'bg-indigo-800'); });
+                  busy = false;
+                });
+                api.status(`🃏 ペア ${matched} / 6　手数 ${moves}`);
+              }
+            }
+          });
+        });
+        api.status('🃏 全6ペアをそろえよう！');
+      },
+      // 6. 色タッチ
+      color(area, api) {
+        const colors = [
+          { name: '赤', hex: '#ef4444', sym: '★' }, { name: '青', hex: '#3b82f6', sym: '●' },
+          { name: '緑', hex: '#22c55e', sym: '▲' }, { name: '黄', hex: '#eab308', sym: '■' },
+          { name: '紫', hex: '#a855f7', sym: '◆' }, { name: '橙', hex: '#f97316', sym: '♥' }
+        ];
+        let target = colors[0], count = 0, miss = 0;
+        const need = 8;
+        const inst = document.createElement('div');
+        inst.className = 'text-center text-2xl font-black text-white py-1';
+        area.appendChild(inst);
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-3 gap-2';
+        area.appendChild(grid);
+        function round() {
+          target = colors[Math.floor(Math.random() * colors.length)];
+          inst.innerHTML = `<span style="color:${target.hex}">${target.sym} ${target.name}</span> をタップ！`;
+          grid.innerHTML = '';
+          const cells = Array.from({ length: 9 }, () => colors[Math.floor(Math.random() * colors.length)]);
+          if (!cells.includes(target)) cells[Math.floor(Math.random() * 9)] = target;
+          if (cells.filter(c => c === target).length < 2) cells[Math.floor(Math.random() * 9)] = target;
+          cells.forEach(c => {
+            const b = mgBtn(grid, `<span class="text-2xl">${c.sym}</span>`, 'py-4 rounded-full text-white font-black border-4 border-white/70 active:scale-90', () => {
+              if (c === target) {
+                count++; api.note(600 + count * 60, 0.12, 'sine', 0.3);
+                api.status(`🎨 正解 ${count} / ${need}　ミス ${miss} / 3`);
+                if (count >= need) return api.win(`${need}回正しくタップした！`);
+                round();
+              } else {
+                miss++; api.se('wrong');
+                api.status(`💦 違う色！正解 ${count} / ${need}　ミス ${miss} / 3`);
+                if (miss >= 3) api.lose('ミス3回で失敗…');
+              }
+            });
+            b.style.background = c.hex;
+          });
+        }
+        api.status(`🎨 指示の色を${need}回タップ！ミス3回で失敗`);
+        round();
+      },
+      // 7. なぞり書き
+      trace(area, api) {
+        const shapes = ['circle', 'triangle', 'star', 'square', 'heart'];
+        const shape = shapes[Math.floor(Math.random() * shapes.length)];
+        const names = { circle: 'まる', triangle: 'さんかく', star: 'ほし', square: 'しかく', heart: 'ハート' };
+        const W = 340, cx = W / 2, cy = W / 2, R = 120;
+        let pts = [];
+        if (shape === 'circle') { for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2; pts.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); } }
+        else if (shape === 'heart') { for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI * 2; pts.push([cx + 16 * Math.pow(Math.sin(t), 3) * 7.5, cy - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 7.5]); } }
+        else {
+          const corners = shape === 'triangle' ? [[cx, cy - R], [cx + R * 0.9, cy + R * 0.75], [cx - R * 0.9, cy + R * 0.75]]
+            : shape === 'square' ? [[cx - R * 0.85, cy - R * 0.85], [cx + R * 0.85, cy - R * 0.85], [cx + R * 0.85, cy + R * 0.85], [cx - R * 0.85, cy + R * 0.85]]
+            : Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+          for (let i = 0; i < corners.length; i++) {
+            const [x1, y1] = corners[i], [x2, y2] = corners[(i + 1) % corners.length];
+            for (let j = 0; j < 14; j++) pts.push([x1 + (x2 - x1) * j / 14, y1 + (y2 - y1) * j / 14]);
+          }
+          pts.push(pts[0]);
+        }
+        const checks = pts.filter((_, i) => i % 3 === 0).map(p => ({ x: p[0], y: p[1], hit: false }));
+        const strokes = [];
+        let drawing = false, lastPt = null;
+        const [cv, ctx] = mgCanvas(area, W, W);
+        function coverage() { return Math.round(checks.filter(c => c.hit).length / checks.length * 100); }
+        function draw() {
+          ctx.fillStyle = '#1b1730'; ctx.fillRect(0, 0, W, W);
+          ctx.strokeStyle = 'rgba(229,184,75,0.65)'; ctx.lineWidth = 5; ctx.setLineDash([8, 8]); ctx.beginPath();
+          pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+          ctx.stroke(); ctx.setLineDash([]);
+          checks.forEach(c => { ctx.fillStyle = c.hit ? '#4ade80' : 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, 7); ctx.fill(); });
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          strokes.forEach(st => { ctx.beginPath(); st.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); });
+        }
+        function addPoint(e) {
+          const p = mgPos(cv, e, W, W);
+          if (lastPt && Math.hypot(p.x - lastPt[0], p.y - lastPt[1]) < 4) return;
+          lastPt = [p.x, p.y];
+          strokes[strokes.length - 1].push(lastPt);
+          let changed = false;
+          checks.forEach(c => { if (!c.hit && Math.hypot(p.x - c.x, p.y - c.y) < 30) { c.hit = true; changed = true; } });
+          draw();
+          const cov = coverage();
+          api.status(`✏️ 「${names[shape]}」なぞり ${cov}% / 80%`);
+          if (cov >= 80) api.win(`「${names[shape]}」を${cov}%なぞれた！`);
+        }
+        api.on(cv, 'pointerdown', e => { drawing = true; strokes.push([]); lastPt = null; cv.setPointerCapture(e.pointerId); addPoint(e); });
+        api.on(cv, 'pointermove', e => { if (drawing) addPoint(e); });
+        api.on(cv, 'pointerup', () => { drawing = false; });
+        mgBtn(area, '🧹 消してやり直す', 'w-full py-2.5 rounded-xl bg-slate-700 text-white font-black text-sm border-2 border-[#1e1b2e]', () => {
+          strokes.length = 0; checks.forEach(c => c.hit = false); draw(); api.status(`✏️ 「${names[shape]}」をなぞろう！80%でクリア`);
+        });
+        api.status(`✏️ 点線の「${names[shape]}」を指でなぞろう！80%でクリア`);
+        draw();
+      },
+      // 8. スライドパズル
+      slide(area, api) {
+        let tiles = [1, 2, 3, 4, 5, 6, 7, 8, 0], blank = 8, moves = 0;
+        for (let i = 0; i < 90; i++) {
+          const opts = [];
+          const bx = blank % 3, by = Math.floor(blank / 3);
+          if (bx > 0) opts.push(blank - 1); if (bx < 2) opts.push(blank + 1);
+          if (by > 0) opts.push(blank - 3); if (by < 2) opts.push(blank + 3);
+          const pick = opts[Math.floor(Math.random() * opts.length)];
+          [tiles[blank], tiles[pick]] = [tiles[pick], tiles[blank]]; blank = pick;
+        }
+        if (tiles.every((v, i) => v === (i + 1) % 9)) { [tiles[7], tiles[8]] = [tiles[8], tiles[7]]; blank = tiles.indexOf(0); }
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-3 gap-2 max-w-[300px] mx-auto';
+        area.appendChild(grid);
+        function draw() {
+          grid.innerHTML = '';
+          tiles.forEach((v, i) => {
+            const b = mgBtn(grid, v ? String(v) : '', `py-6 rounded-2xl text-3xl font-black border-2 active:scale-95 ${v ? 'bg-amber-500 text-white border-[#1e1b2e]' : 'bg-slate-800 border-slate-600'}`, () => {
+              const bx = blank % 3, by = Math.floor(blank / 3), x = i % 3, y = Math.floor(i / 3);
+              if (Math.abs(bx - x) + Math.abs(by - y) !== 1) return;
+              [tiles[blank], tiles[i]] = [tiles[i], tiles[blank]]; blank = i; moves++;
+              api.se('tick'); draw();
+              api.status(`🧩 ${moves}手　1〜8を順に並べよう`);
+              if (tiles.every((v2, j) => v2 === (j + 1) % 9)) api.win(`${moves}手で完成！`);
+            });
+          });
+        }
+        api.status('🧩 空きマスの隣をタップして1〜8を並べよう');
+        draw();
+      },
+      // 9. 釣りゲーム
+      fishing(area, api) {
+        let phase = 'wait', chances = 3, progress = 0, fishX = -60, biteAt = 0, caught = false;
+        const pond = document.createElement('div');
+        pond.className = 'relative h-56 rounded-2xl overflow-hidden border-2 border-sky-400';
+        pond.style.background = 'linear-gradient(180deg,#7dd3fc 0%,#38bdf8 35%,#0369a1 100%)';
+        pond.innerHTML = `<div class="absolute left-3 top-2 text-4xl">🎣</div><div id="mg-bob" class="absolute text-2xl" style="left:46%;top:34%">🔴</div><div id="mg-fish" class="absolute text-4xl" style="left:-60px;top:58%">🐟</div><div id="mg-bite" class="absolute text-4xl font-black text-red-600" style="left:52%;top:16%;display:none">！</div>`;
+        area.appendChild(pond);
+        const fish = pond.querySelector('#mg-fish'), bite = pond.querySelector('#mg-bite'), bob = pond.querySelector('#mg-bob');
+        const barWrap = document.createElement('div');
+        barWrap.className = 'h-5 rounded-full bg-slate-800 border border-amber-400 overflow-hidden';
+        barWrap.innerHTML = '<div id="mg-reel" class="h-full bg-gradient-to-r from-emerald-500 to-lime-300" style="width:0%"></div>';
+        area.appendChild(barWrap);
+        const reel = barWrap.querySelector('#mg-reel');
+        function scheduleBite() {
+          phase = 'wait'; fishX = -60; bite.style.display = 'none'; bob.textContent = '🔴';
+          biteAt = Date.now() + 1800 + Math.random() * 2600;
+          api.status(`🎣 魚が来るのを待とう…（チャンス${chances}回）`);
+        }
+        api.every(50, () => {
+          if (phase === 'wait') {
+            const remain = biteAt - Date.now();
+            fishX = Math.min(44, 46 - Math.max(0, remain) / 90);
+            fish.style.left = fishX + '%';
+            bob.style.top = (34 + Math.sin(Date.now() / 300) * 1.5) + '%';
+            if (remain <= 0) {
+              phase = 'bite'; bite.style.display = 'block'; bob.textContent = '💦';
+              api.note(1200, 0.15, 'square', 0.3); api.note(1200, 0.15, 'square', 0.3, 0.18);
+              api.status('❗ いまだ！タップで合わせろ！');
+              api.after(750, () => {
+                if (phase !== 'bite') return;
+                phase = 'gone';
+                chances--; bite.style.display = 'none';
+                if (chances <= 0) return api.lose('魚に逃げられた…');
+                api.status(`💨 逃げられた！残りチャンス${chances}回`);
+                api.after(900, scheduleBite);
+              });
+            }
+          } else if (phase === 'reel') {
+            progress = Math.max(0, progress - 0.55);
+            reel.style.width = progress + '%';
+            fish.style.left = (44 - progress * 0.35) + '%';
+            fish.style.top = (58 - progress * 0.25) + '%';
+          }
+        });
+        mgBtn(area, '🎣 タップ！', 'w-full py-5 rounded-2xl bg-sky-600 text-white font-black text-xl border-2 border-[#1e1b2e] active:scale-95 select-none', () => {
+          if (phase === 'wait') {
+            phase = 'gone';
+            chances--; api.se('wrong');
+            if (chances <= 0) return api.lose('魚を驚かせて逃げられた…');
+            api.status(`💦 早すぎ！魚が逃げた…残りチャンス${chances}回`);
+            api.after(900, scheduleBite);
+          } else if (phase === 'bite') {
+            phase = 'reel'; progress = 18; bite.style.display = 'none';
+            api.se('item');
+            api.status('🐟 かかった！連打で引き上げろ！！');
+          } else if (phase === 'reel') {
+            progress = Math.min(100, progress + 7);
+            reel.style.width = progress + '%';
+            if (progress % 21 < 7) api.note(500 + progress * 6, 0.08, 'square', 0.15);
+            if (progress >= 100 && !caught) { caught = true; fish.textContent = '🐠'; api.win('大物を釣り上げた！'); }
+          }
+        });
+        scheduleBite();
+      },
+      // 10. 弓矢射的
+      archery(area, api) {
+        const W = 360, H = 300, bowX = 46, bowY = 190, tx = 308, ty = 120, tr = 56;
+        let shots = 0, hits = 0, aiming = null, arrow = null;
+        const [cv, ctx] = mgCanvas(area, W, H);
+        function draw() {
+          ctx.fillStyle = '#16233d'; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#14532d'; ctx.fillRect(0, H - 34, W, 34);
+          [[tr, '#f8fafc'], [tr * 0.72, '#1e293b'], [tr * 0.46, '#3b82f6'], [tr * 0.24, '#ef4444'], [9, '#facc15']].forEach(([r, c]) => {
+            ctx.fillStyle = c; ctx.beginPath(); ctx.arc(tx, ty, r, 0, 7); ctx.fill();
+          });
+          ctx.font = '34px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🏹', bowX, bowY);
+          if (aiming) {
+            ctx.strokeStyle = 'rgba(250,204,21,0.85)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 3; ctx.beginPath();
+            let x = bowX + 18, y = bowY - 8, vx = aiming.vx, vy = aiming.vy;
+            ctx.moveTo(x, y);
+            for (let i = 0; i < 26; i++) { vy += 0.32; x += vx; y += vy; ctx.lineTo(x, y); }
+            ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = '#facc15'; ctx.font = 'bold 13px sans-serif';
+            ctx.fillText(`パワー ${Math.round(aiming.power)}%`, 86, 26);
+          }
+          if (arrow) {
+            ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 4; ctx.beginPath();
+            ctx.moveTo(arrow.x - arrow.vx * 2.2, arrow.y - arrow.vy * 2.2); ctx.lineTo(arrow.x, arrow.y); ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(arrow.x, arrow.y, 4, 0, 7); ctx.fill();
+          }
+        }
+        api.raf(() => {
+          if (arrow) {
+            arrow.vy += 0.32; arrow.x += arrow.vx; arrow.y += arrow.vy;
+            if (arrow.x >= tx - 4 && arrow.prevX < tx - 4) {
+              const dist = Math.abs(arrow.y - ty);
+              shots++;
+              if (dist <= tr) {
+                hits++; api.note(dist <= 14 ? 1318 : 880, 0.3, 'sine', 0.32);
+                api.status(`🎯 命中！${dist <= 14 ? 'ど真ん中！' : ''} 命中 ${hits} / 2（${shots}射目）`);
+              } else { api.se('wrong'); api.status(`💨 外れた… 命中 ${hits} / 2（${shots}射目）`); }
+              arrow = null;
+              if (hits >= 2) return api.win('3射中2射命中！');
+              if (shots >= 3 || (shots === 2 && hits === 0)) return api.lose('命中が足りなかった…');
+            } else if (arrow.x > W + 20 || arrow.y > H) {
+              shots++; arrow = null; api.se('wrong');
+              api.status(`💨 外れた… 命中 ${hits} / 2（${shots}射目）`);
+              if (shots >= 3 || (shots === 2 && hits === 0)) return api.lose('命中が足りなかった…');
+            }
+            if (arrow) arrow.prevX = arrow.x;
+          }
+          draw();
+        });
+        api.on(cv, 'pointerdown', e => { if (!arrow) { const p = mgPos(cv, e, W, H); aiming = { sx: p.x, sy: p.y, vx: 0, vy: 0, power: 0 }; cv.setPointerCapture(e.pointerId); } });
+        api.on(cv, 'pointermove', e => {
+          if (!aiming) return;
+          const p = mgPos(cv, e, W, H);
+          const dx = aiming.sx - p.x, dy = aiming.sy - p.y;
+          const len = Math.min(150, Math.hypot(dx, dy));
+          const ang = Math.atan2(dy, dx);
+          const speed = 4 + len / 150 * 10;
+          aiming.vx = Math.cos(ang) * speed; aiming.vy = Math.sin(ang) * speed;
+          aiming.power = len / 150 * 100;
+        });
+        api.on(cv, 'pointerup', () => {
+          if (!aiming) return;
+          if (aiming.power > 12) {
+            arrow = { x: bowX + 18, y: bowY - 8, vx: Math.max(2.5, aiming.vx), vy: aiming.vy, prevX: bowX };
+            api.note(300, 0.12, 'sawtooth', 0.15);
+          }
+          aiming = null;
+        });
+        api.status('🏹 引っ張って離して射る！3射中2射命中でクリア');
+        draw();
+      },
+      // 11. 磁石キャッチ
+      catch(area, api) {
+        const W = 360, H = 340;
+        let basketX = W / 2, items = [], caught = 0, lives = 3, lastSpawn = 0;
+        const need = 10;
+        const [cv, ctx] = mgCanvas(area, W, H);
+        api.raf(t => {
+          if (t - lastSpawn > 680) {
+            lastSpawn = t;
+            const bomb = Math.random() < 0.26;
+            items.push({ x: 24 + Math.random() * (W - 48), y: -20, vy: 2.1 + Math.random() * 1.3 + api.floor * 0.25, bomb, em: bomb ? '💣' : ['💎', '👑', '💰', '⭐'][Math.floor(Math.random() * 4)] });
+          }
+          ctx.fillStyle = '#1b1730'; ctx.fillRect(0, 0, W, H);
+          ctx.font = '30px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          items = items.filter(it => {
+            it.y += it.vy;
+            ctx.fillText(it.em, it.x, it.y);
+            if (it.y > H - 52 && it.y < H - 14 && Math.abs(it.x - basketX) < 40) {
+              if (it.bomb) {
+                lives--; api.se('wrong');
+                api.status(`💥 爆弾キャッチ！ライフ ${'❤️'.repeat(Math.max(0, lives))}　お宝 ${caught} / ${need}`);
+                if (lives <= 0) api.lose('爆弾でカゴが壊れた…');
+              } else {
+                caught++; api.note(700 + caught * 50, 0.14, 'sine', 0.3);
+                api.status(`🧺 お宝 ${caught} / ${need}　ライフ ${'❤️'.repeat(lives)}`);
+                if (caught >= need) api.win(`お宝${need}個キャッチ！`);
+              }
+              return false;
+            }
+            return it.y < H + 24;
+          });
+          ctx.font = '44px serif';
+          ctx.fillText('🧺', basketX, H - 28);
+          ctx.fillStyle = 'rgba(250,204,21,0.5)';
+          ctx.fillRect(basketX - 38, H - 52, 76, 4);
+        });
+        const moveTo = e => { basketX = Math.max(36, Math.min(W - 36, mgPos(cv, e, W, H).x)); };
+        api.on(cv, 'pointerdown', moveTo);
+        api.on(cv, 'pointermove', moveTo);
+        const row = document.createElement('div'); row.className = 'flex gap-2'; area.appendChild(row);
+        const hold = (label, dx) => {
+          const b = mgBtn(row, label, 'flex-1 py-3.5 rounded-xl bg-indigo-700 text-white font-black text-base border-2 border-[#1e1b2e] select-none', () => {});
+          let iv = null;
+          api.on(b, 'pointerdown', () => { basketX = Math.max(36, Math.min(W - 36, basketX + dx * 3)); iv = setInterval(() => { basketX = Math.max(36, Math.min(W - 36, basketX + dx)); }, 16); });
+          const stop = () => { if (iv) clearInterval(iv); iv = null; };
+          api.on(b, 'pointerup', stop); api.on(b, 'pointerleave', stop);
+          api.on(window, 'pointerup', stop);
+        };
+        hold('⬅️ 左', -7); hold('右 ➡️', 7);
+        api.status(`🧺 お宝${need}個キャッチ！💣は避けて（指ドラッグでも移動）`);
+      },
+      // 12. 数字タッチ
+      numbers(area, api) {
+        const total = 16;
+        let next = 1, miss = 0;
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-4 gap-2';
+        area.appendChild(grid);
+        mgShuffle(Array.from({ length: total }, (_, i) => i + 1)).forEach(v => {
+          const b = mgBtn(grid, String(v), 'py-5 rounded-2xl bg-indigo-700 text-white text-2xl font-black border-2 border-amber-400 active:scale-95', () => {
+            if (v === next) {
+              b.classList.replace('bg-indigo-700', 'bg-emerald-600'); b.disabled = true;
+              api.note(520 + next * 35, 0.1, 'sine', 0.25);
+              next++;
+              if (next > total) return api.win(`1〜${total}を全部タッチした！`);
+              api.status(`🔢 次は「${next}」！　ミス ${miss}`);
+            } else {
+              miss++; api.se('wrong');
+              b.classList.add('animate-pulse');
+              setTimeout(() => b.classList.remove('animate-pulse'), 300);
+              api.status(`💦 違う！次は「${next}」　ミス ${miss}`);
+            }
+          });
+        });
+        api.status('🔢 1から順にタッチ！次は「1」');
+      },
+      // 13. 間違い探し
+      spot(area, api) {
+        const pool = ['🍎', '🍌', '🍇', '🍓', '🐶', '🐱', '🐰', '🦊', '🚗', '✈️', '⚽', '🎸', '🌸', '🌻', '⭐', '🌙'];
+        let roundNo = 0, miss = 0;
+        const need = 3;
+        const wrap = document.createElement('div');
+        wrap.className = 'grid grid-cols-2 gap-2';
+        area.appendChild(wrap);
+        function round() {
+          roundNo++;
+          const base = Array.from({ length: 16 }, () => pool[Math.floor(Math.random() * pool.length)]);
+          const diffIdx = Math.floor(Math.random() * 16);
+          let diffEm = pool[Math.floor(Math.random() * pool.length)];
+          if (diffEm === base[diffIdx]) diffEm = pool[(pool.indexOf(diffEm) + 1) % pool.length];
+          wrap.innerHTML = '';
+          [false, true].forEach(isRight => {
+            const panel = document.createElement('div');
+            panel.className = 'bg-[#1b1730] rounded-2xl p-2 border-2 border-amber-400/60';
+            panel.innerHTML = `<div class="text-center text-[11px] font-black text-amber-200 pb-1">${isRight ? '右の絵' : '左の絵'}</div>`;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-4 gap-1';
+            panel.appendChild(grid);
+            base.forEach((em, i) => {
+              const shown = isRight && i === diffIdx ? diffEm : em;
+              mgBtn(grid, shown, 'py-2 rounded-lg bg-white/10 text-2xl active:scale-90', () => {
+                if (i === diffIdx) {
+                  api.note(880, 0.2, 'sine', 0.3);
+                  if (roundNo >= need) return api.win(`${need}回とも間違いを見つけた！`);
+                  api.status(`🔍 見つけた！${roundNo} / ${need}回　次いくよ`);
+                  api.after(500, round);
+                } else {
+                  miss++; api.se('wrong');
+                  api.status(`💦 そこじゃない…ミス ${miss} / 3`);
+                  if (miss >= 3) api.lose('間違い探しに失敗…');
+                }
+              });
+            });
+            wrap.appendChild(panel);
+          });
+          api.status(`🔍 左右で違う1マスをタップ！${roundNo} / ${need}回目`);
+        }
+        round();
+      },
+      // 14. リズムタップ
+      rhythm(area, api) {
+        const W = 360, H = 190, lineX = 64, beatMs = 620, travelMs = 1850;
+        const beatPattern = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14];
+        const notes = beatPattern.map(b2 => ({ at: 1400 + b2 * beatMs, hit: false, judged: false }));
+        const need = 8;
+        let hits = 0, startT = performance.now(), lastBeat = -1, finished = false;
+        const [cv, ctx] = mgCanvas(area, W, H);
+        api.raf(() => {
+          const now = performance.now() - startT;
+          const beat = Math.floor((now - 1400) / beatMs);
+          if (now >= 1400 && beat !== lastBeat && beat <= 15) {
+            lastBeat = beat;
+            api.note(beat % 4 === 0 ? 392 : 262, 0.12, 'triangle', 0.22);
+          }
+          ctx.fillStyle = '#1b1730'; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+          for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, 40 + i * 38); ctx.lineTo(W, 40 + i * 38); ctx.stroke(); }
+          ctx.fillStyle = 'rgba(74,222,128,0.25)'; ctx.fillRect(lineX - 16, 14, 32, H - 28);
+          ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(lineX, 14); ctx.lineTo(lineX, H - 14); ctx.stroke();
+          ctx.font = '30px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          notes.forEach(nt => {
+            const x = lineX + (nt.at - now) / travelMs * (W - lineX);
+            if (x < -30 || x > W + 30) return;
+            ctx.globalAlpha = nt.judged ? 0.35 : 1;
+            ctx.fillText(nt.hit ? '⭐' : '🎵', x, H / 2);
+            ctx.globalAlpha = 1;
+            if (!nt.judged && now - nt.at > 230) { nt.judged = true; api.status(`🎵 ミス…ヒット ${hits} / ${need}`); }
+          });
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 14px sans-serif';
+          ctx.fillText('判定ライン', lineX, 24);
+          if (!finished && now > notes[notes.length - 1].at + 700) {
+            finished = true;
+            if (hits >= need) api.win(`リズムに乗って${hits}回ヒット！`);
+            else api.lose(`ヒット${hits}回…${need}回必要だった`);
+          }
+        });
+        function tap() {
+          const now = performance.now() - startT;
+          let best = null, bestDiff = 1e9;
+          notes.forEach(nt => { if (!nt.judged) { const d = Math.abs(now - nt.at); if (d < bestDiff) { bestDiff = d; best = nt; } } });
+          if (best && bestDiff <= 230) {
+            best.judged = true; best.hit = true; hits++;
+            api.note(bestDiff <= 110 ? 1175 : 880, 0.16, 'sine', 0.32);
+            api.status(`${bestDiff <= 110 ? '🌟 パーフェクト！' : '🎵 グッド！'} ヒット ${hits} / ${need}`);
+          } else {
+            api.note(196, 0.12, 'square', 0.15);
+            api.status(`💦 タイミングがずれた…ヒット ${hits} / ${need}`);
+          }
+        }
+        api.on(cv, 'pointerdown', tap);
+        mgBtn(area, '🎵 リズムに合わせてタップ！', 'w-full py-5 rounded-2xl bg-purple-700 text-white font-black text-lg border-2 border-[#1e1b2e] active:scale-95 select-none', tap);
+        api.status(`🎵 ノーツが緑ラインに来たらタップ！${need}回ヒットでクリア`);
+      },
+      // 15. スネーク
+      snake(area, api) {
+        const n = 12, cs = 30;
+        let body = [[5, 6], [4, 6], [3, 6]], dir = [1, 0], nextDir = [1, 0], eaten = 0;
+        const need = 5;
+        let apple = [8, 6];
+        const [cv, ctx] = mgCanvas(area, n * cs, n * cs);
+        function placeApple() {
+          do { apple = [Math.floor(Math.random() * n), Math.floor(Math.random() * n)]; }
+          while (body.some(s => s[0] === apple[0] && s[1] === apple[1]));
+        }
+        function draw() {
+          ctx.fillStyle = '#10231a'; ctx.fillRect(0, 0, n * cs, n * cs);
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          for (let i = 0; i <= n; i++) { ctx.beginPath(); ctx.moveTo(i * cs, 0); ctx.lineTo(i * cs, n * cs); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i * cs); ctx.lineTo(n * cs, i * cs); ctx.stroke(); }
+          ctx.font = '24px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🍎', (apple[0] + 0.5) * cs, (apple[1] + 0.5) * cs);
+          body.forEach((s, i) => {
+            ctx.fillStyle = i === 0 ? '#4ade80' : '#22c55e';
+            ctx.beginPath(); ctx.arc((s[0] + 0.5) * cs, (s[1] + 0.5) * cs, cs * (i === 0 ? 0.46 : 0.4), 0, 7); ctx.fill();
+          });
+          ctx.fillText('👀', (body[0][0] + 0.5) * cs, (body[0][1] + 0.5) * cs);
+        }
+        api.every(190, () => {
+          dir = nextDir;
+          const head = [body[0][0] + dir[0], body[0][1] + dir[1]];
+          if (head[0] < 0 || head[1] < 0 || head[0] >= n || head[1] >= n || body.some(s => s[0] === head[0] && s[1] === head[1])) {
+            draw(); return api.lose('ヘビがぶつかってしまった…');
+          }
+          body.unshift(head);
+          if (head[0] === apple[0] && head[1] === apple[1]) {
+            eaten++; api.note(660 + eaten * 90, 0.16, 'sine', 0.3);
+            api.status(`🐍 リンゴ ${eaten} / ${need}個`);
+            if (eaten >= need) { draw(); return api.win(`リンゴ${need}個食べた！`); }
+            placeApple();
+          } else body.pop();
+          draw();
+        });
+        function setDir(dx, dy) { if (dir[0] !== -dx || dir[1] !== -dy) nextDir = [dx, dy]; }
+        let sx = 0, sy = 0;
+        api.on(cv, 'pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+        api.on(cv, 'pointermove', e => {
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+          if (Math.abs(dx) > Math.abs(dy)) setDir(Math.sign(dx), 0); else setDir(0, Math.sign(dy));
+          sx = e.clientX; sy = e.clientY;
+        });
+        const pad = document.createElement('div');
+        pad.className = 'grid grid-cols-3 gap-1.5 max-w-[220px] mx-auto';
+        area.appendChild(pad);
+        const mk = (label, fn) => mgBtn(pad, label, 'py-3 rounded-xl bg-emerald-700 text-white font-black text-lg border-2 border-[#1e1b2e] active:scale-95', fn);
+        pad.appendChild(document.createElement('div')); mk('⬆️', () => setDir(0, -1)); pad.appendChild(document.createElement('div'));
+        mk('⬅️', () => setDir(-1, 0)); mk('⬇️', () => setDir(0, 1)); mk('➡️', () => setDir(1, 0));
+        api.status(`🐍 リンゴを${need}個食べよう！壁と自分に注意`);
+        draw();
+      },
+      // 16. ブロック崩し
+      breakout(area, api) {
+        const W = 360, H = 330;
+        let paddleX = W / 2, ball = { x: W / 2, y: H - 70, vx: 2.6, vy: -3.4 }, lives = 3, broken = 0;
+        const need = 10;
+        const brickCols = ['#ef4444', '#f97316', '#eab308', '#22c55e'];
+        let bricks = [];
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) bricks.push({ x: 14 + c * 56, y: 34 + r * 26, w: 50, h: 20, color: brickCols[r], alive: true });
+        const [cv, ctx] = mgCanvas(area, W, H);
+        api.raf(() => {
+          ball.x += ball.vx; ball.y += ball.vy;
+          if (ball.x < 10 || ball.x > W - 10) ball.vx *= -1;
+          if (ball.y < 10) ball.vy = Math.abs(ball.vy);
+          if (ball.vy > 0 && ball.y > H - 42 && ball.y < H - 22 && Math.abs(ball.x - paddleX) < 52) {
+            ball.vy = -Math.abs(ball.vy);
+            ball.vx = Math.max(-4.4, Math.min(4.4, ball.vx + (ball.x - paddleX) / 26));
+            api.note(440, 0.08, 'square', 0.14);
+          }
+          bricks.forEach(br => {
+            if (!br.alive) return;
+            if (ball.x > br.x && ball.x < br.x + br.w && ball.y > br.y && ball.y < br.y + br.h) {
+              br.alive = false; broken++; ball.vy *= -1;
+              api.note(600 + broken * 45, 0.12, 'sine', 0.28);
+              api.status(`🧱 壊したブロック ${broken} / ${need}　ライフ ${'❤️'.repeat(lives)}`);
+              if (broken >= need) api.win(`ブロック${need}個破壊！`);
+            }
+          });
+          if (ball.y > H + 12) {
+            lives--; api.se('wrong');
+            if (lives <= 0) return api.lose('ボールを落としきってしまった…');
+            ball = { x: paddleX, y: H - 70, vx: (Math.random() < 0.5 ? -2.6 : 2.6), vy: -3.4 };
+            api.status(`💦 落とした！ライフ ${'❤️'.repeat(lives)}　ブロック ${broken} / ${need}`);
+          }
+          ctx.fillStyle = '#141126'; ctx.fillRect(0, 0, W, H);
+          bricks.forEach(br => { if (br.alive) { ctx.fillStyle = br.color; ctx.fillRect(br.x, br.y, br.w, br.h); } });
+          ctx.fillStyle = '#facc15'; ctx.fillRect(paddleX - 48, H - 34, 96, 12);
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, 9, 0, 7); ctx.fill();
+        });
+        const moveTo = e => { paddleX = Math.max(50, Math.min(W - 50, mgPos(cv, e, W, H).x)); };
+        api.on(cv, 'pointerdown', moveTo);
+        api.on(cv, 'pointermove', moveTo);
+        api.status(`🧱 指でバーを動かしてブロック${need}個壊そう！`);
+      },
+      // 17. サイコロ勝負
+      dice(area, api) {
+        const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        const roll2 = () => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+        const enemy = roll2(), enemySum = enemy[0] + enemy[1];
+        let mine = null, rerolls = 2, rolling = false;
+        const disp = document.createElement('div');
+        disp.className = 'text-center space-y-2 py-2';
+        area.appendChild(disp);
+        const row = document.createElement('div');
+        row.className = 'flex gap-2';
+        area.appendChild(row);
+        function draw() {
+          disp.innerHTML = `<div class="text-sm font-black text-rose-300">👹 敵の目：<span class="text-5xl align-middle">${faces[enemy[0] - 1]}${faces[enemy[1] - 1]}</span> 合計 ${enemySum}</div>
+            <div class="text-sm font-black text-sky-300">🧙 あなたの目：${mine ? `<span class="text-5xl align-middle">${faces[mine[0] - 1]}${faces[mine[1] - 1]}</span> 合計 ${mine[0] + mine[1]}` : '<span class="text-5xl align-middle">🎲🎲</span>'}</div>`;
+        }
+        function doRoll() {
+          if (rolling) return;
+          rolling = true;
+          let n = 0;
+          const iv = api.every(90, () => {
+            mine = roll2(); draw(); api.se('tick');
+            if (++n >= 8) { clearInterval(iv); rolling = false; updateBtns(); }
+          });
+        }
+        const rollBtn = mgBtn(row, '🎲 振る！', 'flex-1 py-4 rounded-2xl bg-indigo-700 text-white font-black text-lg border-2 border-[#1e1b2e] active:scale-95', () => {
+          if (!mine) { doRoll(); api.status('🎲 出た目で勝負するか、振り直すか選ぼう'); }
+          else if (rerolls > 0) { rerolls--; doRoll(); api.status(`🎲 振り直し！残り${rerolls}回`); }
+        });
+        const fightBtn = mgBtn(row, '⚔️ この目で勝負！', 'flex-1 py-4 rounded-2xl bg-rose-600 text-white font-black text-lg border-2 border-[#1e1b2e] active:scale-95', () => {
+          if (!mine || rolling) return;
+          const sum = mine[0] + mine[1];
+          if (sum > enemySum) api.win(`${sum} 対 ${enemySum} で勝った！`);
+          else if (sum === enemySum) {
+            if (rerolls > 0) { api.status(`🤝 同点！振り直して決着をつけよう（残り${rerolls}回）`); api.se('tick'); }
+            else api.lose(`${sum} 対 ${enemySum} 同点…勝ちきれなかった`);
+          } else api.lose(`${sum} 対 ${enemySum} で負けた…`);
+        });
+        function updateBtns() {
+          rollBtn.innerHTML = !mine ? '🎲 振る！' : `🎲 振り直す（残り${rerolls}回）`;
+          rollBtn.disabled = !!mine && rerolls <= 0;
+          rollBtn.classList.toggle('opacity-40', rollBtn.disabled);
+          fightBtn.disabled = !mine;
+          fightBtn.classList.toggle('opacity-40', !mine);
+        }
+        api.status(`🎲 敵の合計 ${enemySum} より大きい目を出そう！振り直し2回まで`);
+        draw(); updateBtns();
+      },
+      // 18. ジャンケン連勝
+      janken(area, api) {
+        const hands = [{ em: '✊', name: 'グー' }, { em: '✌️', name: 'チョキ' }, { em: '🖐️', name: 'パー' }];
+        const fav = Math.floor(Math.random() * 3);
+        let streak = 0;
+        const disp = document.createElement('div');
+        disp.className = 'text-center py-3 space-y-1';
+        area.appendChild(disp);
+        function draw(enemyHand, msg) {
+          disp.innerHTML = `<div class="text-6xl">${enemyHand ? hands[enemyHand].em : '👹'}</div>
+            <div class="text-sm font-black text-amber-200">${msg || ''}</div>
+            <div class="text-xs font-bold text-purple-200">👀 敵のクセ：${hands[fav].em}${hands[fav].name}を出しやすい（約6割）</div>
+            <div class="text-base font-black text-white">連勝 ${'⭐'.repeat(streak)}${'☆'.repeat(3 - streak)}（${streak} / 3）</div>`;
+        }
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-3 gap-2';
+        area.appendChild(row);
+        hands.forEach((h, i) => {
+          mgBtn(row, `${h.em}<br><span class="text-xs">${h.name}</span>`, 'py-4 rounded-2xl bg-indigo-700 text-white text-4xl font-black border-2 border-amber-400 active:scale-95', () => {
+            const enemyHand = Math.random() < 0.6 ? fav : Math.floor(Math.random() * 3);
+            const win = (i - enemyHand + 3) % 3 === 2; // グー(0)はチョキ(1)に勝つ: (0-1+3)%3=2
+            if (i === enemyHand) {
+              api.se('tick');
+              draw(enemyHand, `🤝 あいこ！敵は${hands[enemyHand].name}。もう一度！`);
+            } else if (win) {
+              streak++; api.note(700 + streak * 150, 0.2, 'sine', 0.32);
+              draw(enemyHand, `🎉 勝ち！敵は${hands[enemyHand].name}だった`);
+              if (streak >= 3) api.win('ジャンケン3連勝！');
+            } else {
+              streak = 0; api.se('wrong');
+              draw(enemyHand, `💦 負け…敵は${hands[enemyHand].name}。連勝リセット`);
+            }
+          });
+        });
+        api.status('✊ 敵のクセを読んで3連勝しよう！');
+        draw(null, '敵が構えている…手を選ぼう！');
+      },
+      // 19. コール＆レスポンス
+      callresp(area, api) {
+        const beatMs = 480;
+        const slots = mgShuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 5).sort((a, b2) => a - b2);
+        let phase = 'listen', taps = [], attempts = 2;
+        const pad = mgBtn(area, '🥁', 'w-full py-12 rounded-3xl bg-purple-800 text-7xl border-4 border-amber-300 active:scale-95 select-none', () => {
+          if (phase !== 'input') return;
+          taps.push(performance.now());
+          pad.style.background = '#a855f7';
+          setTimeout(() => { pad.style.background = ''; }, 130);
+          api.note(784, 0.16, 'sine', 0.32);
+          api.status(`🥁 ${taps.length} / 5回タップ`);
+          if (taps.length >= 5) judge();
+        });
+        function playExample() {
+          phase = 'listen'; taps = [];
+          api.status('👂 お手本を聞いてね…');
+          slots.forEach(s => {
+            api.after(500 + s * beatMs, () => {
+              pad.style.background = '#f59e0b';
+              api.note(587, 0.2, 'triangle', 0.34);
+              setTimeout(() => { pad.style.background = ''; }, 200);
+            });
+          });
+          api.after(500 + 8 * beatMs + 300, () => {
+            phase = 'input'; taps = [];
+            api.status('🥁 同じリズムで5回タップして再現！');
+            api.note(1046, 0.2, 'sine', 0.3);
+          });
+        }
+        function judge() {
+          phase = 'judge';
+          const base = taps[0] - slots[0] * beatMs;
+          let good = 0;
+          taps.forEach((t, i) => { if (Math.abs(t - (base + slots[i] * beatMs)) <= 260) good++; });
+          if (good >= 4) return api.win(`リズム再現成功！（${good}/5拍ピッタリ）`);
+          attempts--;
+          if (attempts <= 0) return api.lose(`リズムが合わなかった（${good}/5拍）`);
+          api.se('wrong');
+          api.status(`💦 ${good}/5拍…もう一度お手本から！（残り${attempts}回）`);
+          api.after(1200, playExample);
+        }
+        mgBtn(area, '🔊 お手本をもう1回', 'w-full py-2.5 rounded-xl bg-slate-700 text-white font-black text-sm border-2 border-[#1e1b2e]', () => { if (phase !== 'listen') playExample(); });
+        api.after(600, playExample);
+        api.status('👂 お手本のリズムを覚えよう');
+      },
+      // 20. カラテ家
+      karate(area, api) {
+        const W = 360, H = 240, zoneX = 92;
+        let objs = [], spawned = 0, hits = 0, lastSpawn = 0, finished = false;
+        const total = 10, need = 7;
+        const emojis = ['🏺', '🪨', '🍉', '🎃', '🧱'];
+        const [cv, ctx] = mgCanvas(area, W, H);
+        api.raf(t => {
+          if (spawned < total && t - lastSpawn > 950) {
+            lastSpawn = t; spawned++;
+            objs.push({ x: W + 30, em: emojis[Math.floor(Math.random() * emojis.length)], judged: false, hit: false });
+            api.note(196, 0.14, 'triangle', 0.26);
+          }
+          ctx.fillStyle = '#241a12'; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#3f2d1d'; ctx.fillRect(0, H - 44, W, 44);
+          ctx.fillStyle = 'rgba(74,222,128,0.22)'; ctx.fillRect(zoneX - 30, 16, 60, H - 60);
+          ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(zoneX, 16); ctx.lineTo(zoneX, H - 44); ctx.stroke();
+          ctx.font = '52px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🥋', 42, H - 76);
+          objs = objs.filter(o => {
+            o.x -= 3.1;
+            ctx.font = '42px serif';
+            ctx.globalAlpha = o.judged ? 0.3 : 1;
+            ctx.fillText(o.hit ? '💥' : o.em, o.x, H - 92);
+            ctx.globalAlpha = 1;
+            if (!o.judged && o.x < zoneX - 42) {
+              o.judged = true;
+              api.status(`🥋 見逃した…割った数 ${hits} / ${need}`);
+              checkEnd();
+            }
+            return o.x > -50;
+          });
+        });
+        function checkEnd() {
+          if (finished) return;
+          const judged = objs.filter(o => o.judged).length + (total - spawned > 0 ? 0 : 0);
+          const remaining = total - spawned + objs.filter(o => !o.judged).length;
+          if (hits >= need) { finished = true; api.win(`${hits}個割った！カラテ家認定！`); }
+          else if (hits + remaining < need) { finished = true; api.lose(`割ったのは${hits}個…${need}個必要だった`); }
+          else if (spawned >= total && objs.every(o => o.judged)) { finished = true; api.lose(`割ったのは${hits}個…${need}個必要だった`); }
+        }
+        function chop() {
+          const target = objs.find(o => !o.judged && Math.abs(o.x - zoneX) <= 42);
+          if (target) {
+            target.judged = true; target.hit = true; hits++;
+            api.noise ? api.noise() : null;
+            AudioEngine.resume(); if (AudioEngine.ctx) AudioEngine.noise(0.16, AudioEngine.seGain, 0.4, 0, 900, 'lowpass');
+            api.note(180, 0.16, 'square', 0.25);
+            api.status(`💥 バキッ！割った数 ${hits} / ${need}`);
+            checkEnd();
+          } else {
+            api.note(320, 0.08, 'sawtooth', 0.12);
+            api.status(`🥋 空振り！緑ゾーンで割ろう（${hits} / ${need}）`);
+          }
+        }
+        api.on(cv, 'pointerdown', chop);
+        mgBtn(area, '🥋 チョップ！', 'w-full py-5 rounded-2xl bg-orange-700 text-white font-black text-xl border-2 border-[#1e1b2e] active:scale-95 select-none', chop);
+        api.status(`🥋 飛んでくる物を緑ゾーンで割れ！${need}個でクリア`);
+      },
+      // 21. 合唱
+      chorus(area, api) {
+        // 指示セグメント: [開始ms, 終了ms, 開けるか]
+        const segs = [];
+        let t = 1600, open = true;
+        while (t < 13000) {
+          const dur = 1100 + Math.random() * 1100;
+          segs.push([t, t + dur, open]);
+          t += dur; open = !open;
+        }
+        const totalMs = t + 400;
+        let holding = false, matchMs = 0, totalJudgeMs = 0, startT = performance.now(), lastTick = startT, doneFlag = false;
+        const face = document.createElement('div');
+        face.className = 'text-center py-2';
+        area.appendChild(face);
+        const btn = mgBtn(area, '🎤 押して歌う（離すと閉じる）', 'w-full py-8 rounded-3xl bg-indigo-700 text-white font-black text-lg border-4 border-amber-300 select-none', () => {});
+        btn.style.touchAction = 'none';
+        api.on(btn, 'pointerdown', e => { e.preventDefault(); holding = true; btn.classList.replace('bg-indigo-700', 'bg-emerald-600'); });
+        const release = () => { holding = false; btn.classList.replace('bg-emerald-600', 'bg-indigo-700'); };
+        api.on(btn, 'pointerup', release);
+        api.on(btn, 'pointerleave', release);
+        api.on(window, 'pointerup', release);
+        let lastCue = null;
+        api.every(90, () => {
+          const now = performance.now();
+          const el = now - startT;
+          const seg = segs.find(s => el >= s[0] && el < s[1]);
+          const wantOpen = seg ? seg[2] : false;
+          if (seg) {
+            totalJudgeMs += now - lastTick;
+            if (holding === wantOpen) matchMs += now - lastTick;
+          }
+          lastTick = now;
+          if (wantOpen !== lastCue) {
+            lastCue = wantOpen;
+            if (el >= 1600) api.note(wantOpen ? 880 : 440, 0.22, 'sine', 0.3);
+          }
+          const pct = totalJudgeMs ? Math.round(matchMs / totalJudgeMs * 100) : 100;
+          if (el < 1600) {
+            face.innerHTML = `<div class="text-6xl">🎼</div><div class="text-lg font-black text-amber-200">まもなく合唱スタート…</div>`;
+            api.status('🎼 指示に合わせて口を開け閉めしよう');
+          } else {
+            face.innerHTML = `<div class="text-7xl">${holding ? '😮' : '😐'}</div>
+              <div class="text-2xl font-black ${wantOpen ? 'text-emerald-300' : 'text-rose-300'}">${wantOpen ? '🎵 開けて歌え！' : '🤫 閉じて休め！'}</div>
+              <div class="text-sm font-black text-white">一致率 ${pct}% / 75%</div>`;
+            if (holding && wantOpen && Math.random() < 0.5) api.note(523 + Math.floor(Math.random() * 4) * 87, 0.14, 'sine', 0.12);
+          }
+          if (!doneFlag && el >= totalMs) {
+            doneFlag = true;
+            if (pct >= 75) api.win(`合唱バッチリ！一致率${pct}%`);
+            else api.lose(`一致率${pct}%…75%必要だった`);
+          }
+        });
+        api.status('🎼 「開けて」で押し続け、「閉じて」で離そう！');
+      }
+    };
     function openQuestionPhase() {
       const b = state.battle; if (!b?.currentQuest) return;
       if (b.selectedRespondents.length < getRequiredCount(b.currentQuest.players)) return showToast('指定人数の回答者を選んでください！', 'danger');
@@ -2406,6 +3519,7 @@
         b.timerSec = t; startBattleTimer();
       } else b.timerSec = 0;
       saveState(); render();
+      if (b.currentQuest.mg) setTimeout(() => startMinigame(), 120);
     }
 
     function startBattleTimer() {
@@ -2431,6 +3545,12 @@
               if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'se', name: 'timeupCoop' });
               saveState(); render();
               showToast('⏰ 時間切れ！実演を止めて、みんなで成功か判断してね', 'danger');
+            } else if (b.currentQuest.mg) {
+              if (typeof closeMinigame === 'function') closeMinigame();
+              AudioEngine.se('timeup');
+              if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'se', name: 'timeup' });
+              showToast('⏰ 時間切れ！ミニゲーム失敗…', 'danger');
+              onWrongButtonClicked();
             } else {
               // 回答をロックする（正解はまだ表示しない。「正解を見る」で表示）
               b.questPhase = 'timeout'; b.timedOut = true; b.timeoutWait = null;
@@ -2614,7 +3734,7 @@
     // =========================================================================
     // 10. ANSWER RESOLUTION, BODYGUARD PROMPT & HIDDEN DUNGEON FLOW
     // =========================================================================
-    function revealAnswerPhase() { stopAllTimers(); AudioEngine.se('ui'); if (!state.battle) return; state.battle.questPhase = 'answer'; state.battle.coopTimedOut = false; saveState(); render(); }
+    function revealAnswerPhase() { stopAllTimers(); if (typeof closeMinigame === 'function') closeMinigame(); AudioEngine.se('ui'); if (!state.battle) return; state.battle.questPhase = 'answer'; state.battle.coopTimedOut = false; saveState(); render(); }
 
     function applyTurnPostStatus(respondents, pStr) {
       state.players.forEach(p => { p.fatigued = false; });
@@ -2802,7 +3922,7 @@
       checkPartyWipe();
     }
     function resolveAnswer(isCorrect) {
-      stopAllTimers(); clearTimeoutWait();
+      stopAllTimers(); clearTimeoutWait(); if (typeof closeMinigame === 'function') closeMinigame();
       const b = state.battle; if (!b?.currentQuest) return;
       const q = b.currentQuest, respondents = [...b.selectedRespondents];
 
@@ -3803,7 +4923,7 @@
         }
         const swHtml = q.isStopwatch ? `<div class="bg-[#12101b] text-white rounded-xl p-2.5 text-center space-y-1.5"><div class="text-xs text-amber-300 font-bold">⏱️ 伏せストップウォッチ（目標：${q.targetSec}秒）</div><div class="text-xl font-black">${b.stopwatchRunning ? '🙈 計測中…' : b.stopwatchResult ? `${b.stopwatchResult} 秒！` : '待機中'}</div><button onclick="toggleBlindStopwatch()" class="${b.stopwatchRunning ? 'crimson-btn' : 'emerald-btn'} px-5 py-1.5 rounded-xl text-xs">${b.stopwatchRunning ? '⏹️ ストップ！' : '▶️ スタート'}</button></div>` : '';
         const lockedControls = QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5 opacity-50 grayscale">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button disabled class="py-2.5 px-2 rounded-xl bg-slate-500 text-white font-black text-xs border-2 border-slate-700 cursor-not-allowed">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? '' : `<div class="flex gap-1.5 opacity-50 grayscale"><input id="text-answer-input" disabled placeholder="時間切れ（入力できません）" class="flex-1 bg-slate-200 border-2 border-slate-500 rounded-xl px-3 py-2.5 text-sm font-bold cursor-not-allowed" /><button disabled class="px-3 py-2.5 rounded-xl bg-slate-500 text-white font-black text-xs cursor-not-allowed">🎤 音声</button><button disabled class="px-3 py-2.5 rounded-xl bg-slate-500 text-white font-black text-xs cursor-not-allowed">🤖 AI判定</button></div>`;
-        phaseHtml = `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl bg-indigo-700 text-white font-black text-xs border-2 border-[#1e1b2e]">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `${b.coopTimedOut ? `<div class="bg-rose-600 text-white rounded-xl p-2.5 text-center text-sm font-black animate-pulse">⏰ 時間切れ！実演を止めてね</div>` : ''}<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね${b.coopTimedOut ? '（「答えを見る」から⭕/❌で判定）' : ''}</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : b.questPhase === 'timeout' ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-xl font-black text-rose-700">⏰ 時間切れ！</div><div class="text-xs font-bold text-rose-700">回答はロックされました。書いた答えを確認してから正解を見よう</div></div>${lockedControls}<button onclick="revealTimeoutAnswer()" class="w-full py-3.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-base">👁️ 正解を見る</button>` : b.timeoutWait != null ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-sm font-black text-rose-700">⏰ 時間切れ！正解は…</div><div class="text-2xl font-black leading-snug">${q.answer}</div><div class="text-xs font-bold text-rose-700">みんなで正解・不正解を確認してね（あと${b.timeoutWait}秒で自動で進みます）</div></div><button onclick="proceedAfterTimeout()" class="w-full crimson-btn py-3.5 rounded-xl text-base">▶️ 次へ進む</button>` : `<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
+        phaseHtml = (q.mg && b.questPhase === 'open') ? mgPhaseHtml(q, b) : `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl bg-indigo-700 text-white font-black text-xs border-2 border-[#1e1b2e]">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `${b.coopTimedOut ? `<div class="bg-rose-600 text-white rounded-xl p-2.5 text-center text-sm font-black animate-pulse">⏰ 時間切れ！実演を止めてね</div>` : ''}<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね${b.coopTimedOut ? '（「答えを見る」から⭕/❌で判定）' : ''}</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : b.questPhase === 'timeout' ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-xl font-black text-rose-700">⏰ 時間切れ！</div><div class="text-xs font-bold text-rose-700">回答はロックされました。書いた答えを確認してから正解を見よう</div></div>${lockedControls}<button onclick="revealTimeoutAnswer()" class="w-full py-3.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-base">👁️ 正解を見る</button>` : b.timeoutWait != null ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-sm font-black text-rose-700">⏰ 時間切れ！正解は…</div><div class="text-2xl font-black leading-snug">${q.answer}</div><div class="text-xs font-bold text-rose-700">みんなで正解・不正解を確認してね（あと${b.timeoutWait}秒で自動で進みます）</div></div><button onclick="proceedAfterTimeout()" class="w-full crimson-btn py-3.5 rounded-xl text-base">▶️ 次へ進む</button>` : `<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
       }
 
       return `
