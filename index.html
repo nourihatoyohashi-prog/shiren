@@ -2217,6 +2217,7 @@
               <option value="abyss">😈 知識の魔王アビス</option>
               <option value="omega">🌟 創世の叡智神オメガ</option>
             </select>
+            <button onclick="openRules()" class="w-full py-3 rounded-xl bg-purple-700 text-white font-black text-sm border-2 border-[#1e1b2e]">📖 ルール説明を見る</button>
             <button onclick="startNewGameFromSetup()" class="gold-btn w-full py-3.5 rounded-xl text-base">⚔️ 3D冒険をスタートする！</button>
             <div class="parchment rounded-xl p-3 space-y-2">
               <div class="text-xs font-black text-amber-900">📱 みんなのスマホで同期プレイ</div>
@@ -2570,6 +2571,59 @@
       rec.onerror = () => { if (btn) btn.textContent = '🎤 音声'; showToast('聞き取れませんでした。もう一度どうぞ', 'danger'); };
       rec.onend = () => { if (btn && btn.textContent.includes('聞き取り')) btn.textContent = '🎤 音声'; };
       try { rec.start(); } catch (e) { showToast('音声入力を開始できませんでした', 'danger'); }
+    }
+
+    // ===== ルール説明アニメ =====
+    const RULES_SCENES = [
+ {t:'冒険の目的', art:'abyss', h:'<div class="card">みんなで協力して<b>4つの階層</b>を進み、各階の<b>ボス</b>を倒そう！<br>最深部の<span class="red">最終ボス</span>を撃破すればクリア🎉<br>全員のHPが0になったらゲームオーバー…</div><div class="row"><span class="chip">👥 2〜4人</span><span class="chip">🤝 協力プレイ</span><span class="chip">🏰 全4階層</span></div>'},
+ {t:'準備するもの', icon:'🖊️', h:'<div class="card">用意するのは<b>ホワイトボードとマーカー</b>だけ！<br>人数（2〜4人）を選んで、勇者の名前を決めたら<br><b>「3D冒険をスタート」</b>をタップ！</div><div class="row"><span class="chip">📋 ボード</span><span class="chip">🖊️ マーカー</span><span class="chip">📱 このアプリ</span></div>'},
+ {t:'迷宮の進み方', h:'<div class="path"><span class="node">⚔️ START</span><span class="arrow">➔</span><span class="node">🔴🟢🔵 ルート選択</span><span class="arrow">➔</span><span class="node">マスを進む</span><span class="arrow">➔</span><span class="node boss">👑 ボス</span></div><div class="card">上・中・下の<b>3つのルート</b>から1つ選ぼう。<br>上は敵が強いけど報酬大、下は回復多め！<br>階が進むほどボスまでの道のりが長くなるよ（2→3→4→5マス）</div>'},
+ {t:'戦闘スタート！', art:'goblin', h:'<div class="card">敵が現れたら<b>「試練カードを引く」</b>！<br>問題の<b>属性</b>と<b>何人で答えるか</b>が先に見えるよ。<br>みんなで相談して、答える人を選ぼう。</div>'},
+ {t:'問題に答えよう', icon:'💡', h:'<div class="card"><b>「問題オープン」</b>で問題と制限時間がスタート！<br>答えは<b>ホワイトボードに書いて</b>見せ合おう。<br>答え合わせで <span class="blue">⭕正解</span> か <span class="red">❌不正解</span> をタップ！</div>'},
+ {t:'ダメージのルール', icon:'💥', h:'<div class="card">正解すると敵にダメージ！<br><b>1人＝1 ／ 2〜3人＝2 ／ 全員＝3</b> ダメージ<br>敵の<b>弱点属性</b>なら さらに <span class="red">+1</span>！<br>不正解だと敵の反撃でHPが減る…</div>'},
+ {t:'疲労と出陣の誓い', icon:'💤', h:'<div class="card">答えた人は次のターン<b>「疲労中」</b>で休憩。<br>（全員協力の問題は疲労なし！）<br>ボス戦の前に<b>全員が1回以上</b>答えていないと<br>「出陣の誓い」で特別試練になるよ⚔️</div>'},
+ {t:'お宝と成長', icon:'🎒', h:'<div class="card">敵を倒すと<b>ギル（お金）</b>と<b>EXP</b>を獲得！<br>ショップでアイテムを買ったり、<br>レベルアップで<b>スキル</b>を覚えたりできるよ🌟<br>回復ポーションや砂時計を使いこなそう！</div>'},
+ {t:'ミッション＆隠しダンジョン', art:'hydra', h:'<div class="card">各階に<b>サブミッション</b>が1つ。<br>達成した瞬間に<b>報酬が自動で</b>もらえる🎁<br>条件を満たすと<span class="red">隠しダンジョン</span>が出現することも…🌀</div>'},
+ {t:'いざ、最終決戦！', art:'treant', h:'<div class="card">4階層のボスを倒せば<b>完全制覇</b>🏆<br>弱点を突いて、みんなで協力して、<br>迷宮の最深部を目指そう！<br><b>準備ができたら冒険スタート！</b></div>'}
+    ];
+    let rulesIdx = 0, rulesTimer = null;
+    function openRules() {
+      let ov = document.getElementById('rules-overlay');
+      if (!ov) {
+        ov = document.createElement('div'); ov.id = 'rules-overlay';
+        ov.className = 'fixed inset-0 z-50 flex flex-col items-center justify-center p-4';
+        ov.style.background = 'linear-gradient(180deg,#14102a,#1e1b3d)';
+        ov.innerHTML = `<div id="rules-stage" class="w-full max-w-md text-center"></div>
+          <div class="flex items-center gap-3 mt-4">
+            <button onclick="rulesGo(rulesIdx-1)" class="px-4 py-2.5 rounded-full bg-white/15 text-white font-black text-sm border-2 border-white/40">◀ 前へ</button>
+            <span id="rules-pos" class="text-amber-200 font-black text-sm"></span>
+            <button onclick="rulesGo(rulesIdx+1)" class="px-4 py-2.5 rounded-full bg-amber-500 text-white font-black text-sm border-2 border-[#1e1b2e]">次へ ▶</button>
+            <button onclick="closeRules()" class="px-4 py-2.5 rounded-full bg-rose-600 text-white font-black text-sm border-2 border-[#1e1b2e]">✕ 閉じる</button>
+          </div>`;
+        document.body.appendChild(ov);
+      }
+      ov.style.display = 'flex';
+      rulesGo(0);
+      clearInterval(rulesTimer);
+      rulesTimer = setInterval(() => { if (rulesIdx < RULES_SCENES.length - 1) rulesGo(rulesIdx + 1); }, 5000);
+    }
+    function closeRules() {
+      const ov = document.getElementById('rules-overlay');
+      if (ov) ov.style.display = 'none';
+      clearInterval(rulesTimer);
+    }
+    function rulesGo(i) {
+      rulesIdx = Math.max(0, Math.min(RULES_SCENES.length - 1, i));
+      const sc = RULES_SCENES[rulesIdx];
+      const stage = document.getElementById('rules-stage');
+      if (!stage) return;
+      stage.innerHTML = `
+        <div class="text-amber-300 font-black text-2xl mb-3" style="text-shadow:2px 2px 0 #1e1b2e">${sc.t}</div>
+        ${sc.art ? `<img data-rules-art="${sc.art}" class="mx-auto rounded-2xl border-[3px] border-[#1e1b2e] mb-3" style="max-width:280px;width:70vw;max-height:220px;object-fit:cover" />` : `<div class="text-6xl mb-3">${sc.icon || '⚔️'}</div>`}
+        <div class="bg-[#fff8e7] rounded-2xl border-[3px] border-[#1e1b2e] p-4 text-left text-sm font-bold leading-relaxed text-slate-800" style="box-shadow:5px 5px 0 rgba(0,0,0,.45)">${sc.h}</div>`;
+      stage.querySelectorAll('img[data-rules-art]').forEach(im => { im.src = MONSTER_ART[im.dataset.rulesArt] || ''; });
+      const pos = document.getElementById('rules-pos');
+      if (pos) pos.textContent = (rulesIdx + 1) + ' / ' + RULES_SCENES.length;
     }
     function renderMapView() {
       const f = getCurrentFloorData(), m = state.currentMission;
