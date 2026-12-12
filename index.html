@@ -2466,7 +2466,10 @@
         conn.on('open', () => { syncSetStatus('参加者が入室しました！'); conn.send(JSON.stringify({ type: 'state', state })); });
         conn.on('data', raw => {
           try { const m = JSON.parse(raw);
-            if (m.type === 'action' && typeof m.code === 'string') { eval(m.code); }
+            if (m.type === 'action' && typeof m.code === 'string') {
+              if (m.textValue != null) { const ti = document.getElementById('text-answer-input'); if (ti) ti.value = m.textValue; }
+              eval(m.code);
+            }
             if (m.type === 'input') { const el = document.getElementById(m.id); if (el) el.value = m.value; }
           } catch (e) {}
         });
@@ -2502,7 +2505,8 @@
       const code = el.getAttribute('onclick');
       if (/Whiteboard|wbSetColor|wbClear|wbSwitch|syncJoinRoom|syncCreateRoom/.test(code)) return;
       e.preventDefault(); e.stopPropagation();
-      try { syncConns[0].send(JSON.stringify({ type: 'action', code })); } catch (err) {}
+      const ti = document.getElementById('text-answer-input');
+      try { syncConns[0].send(JSON.stringify({ type: 'action', code, textValue: ti ? ti.value : null })); } catch (err) {}
     }, true);
     document.addEventListener('change', e => {
       if (syncRole !== 'guest' || !e.target.id) return;
