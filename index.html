@@ -2442,6 +2442,11 @@
       setTimeout(() => {
         closeMinigame();
         if (!state.battle || state.battle.questPhase !== 'open') return;
+        if (typeof syncRole !== 'undefined' && syncRole === 'guest') {
+          try { syncConns[0].send(JSON.stringify({ type: 'mgResult', ok, msg: msg || '' })); } catch (e) {}
+          showToast('🎮 結果を進行役に送りました！', 'info');
+          return;
+        }
         if (ok) resolveAnswer(true); else onWrongButtonClicked();
       }, 1000);
     }
@@ -3519,7 +3524,7 @@
         b.timerSec = t; startBattleTimer();
       } else b.timerSec = 0;
       saveState(); render();
-      if (b.currentQuest.mg) setTimeout(() => startMinigame(), 120);
+      if (b.currentQuest.mg) { setTimeout(() => startMinigame(), 120); if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'mgStart' }); }
     }
 
     function startBattleTimer() {
@@ -4406,9 +4411,7 @@
             <button onclick="startNewGameFromSetup()" class="gold-btn w-full py-3.5 rounded-xl text-base">⚔️ 3D冒険をスタートする！</button>
             <div class="parchment rounded-xl p-3 space-y-2">
               <div class="text-xs font-black text-amber-900">📱 みんなのスマホで同期プレイ</div>
-              <button onclick="syncCreateRoom()" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-black text-sm">🏠 部屋を作る（進行役）</button>
-              <div class="flex gap-1.5"><input id="sync-room-code" inputmode="numeric" maxlength="6" placeholder="6桁コード" class="flex-1 bg-white border-2 border-amber-700 rounded-lg px-3 py-2 text-sm font-black text-center tracking-[0.3em]" /><button onclick="syncJoinRoom()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-black text-sm">入室</button></div>
-              <div id="sync-status" class="text-[11px] font-bold text-amber-900"></div>
+              <div id="sync-panel">${syncPanelHtml()}</div>
             </div>
           </div>
         </div>
@@ -4624,63 +4627,314 @@
 
     // ===== スマホ同期プレイ（PeerJS・進行役が正） =====
     let syncPeer = null, syncConns = [], syncRole = null, syncCode = null, syncTimer = null;
-    function syncSetStatus(msg) {
-      const el = document.getElementById('sync-status'); if (el) el.textContent = msg;
+    let syncPhase = 'idle'; // idle|creating|waiting|connecting|connected|error|disconnected
+    let syncStatusMsg = '', syncLastMode = null, syncAttempt = 0, syncCreateRetries = 0;
+    let syncGuestStateReceived = false, syncReconnectCount = 0;
+    let syncTimeoutTimer = null, syncRequestTimer = null, syncReconnectTimer = null, syncHostTickTimer = null, syncHostTickCount = 0;
+    function syncPeerOptions() {
+      return { debug: 0, config: { sdpSemantics: 'unified-plan', iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' },
+        { urls: 'turn:0.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' }
+      ] } };
+    }
+    function syncNormalizeCode(raw) {
+      return String(raw || '').replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/[^0-9]/g, '');
+    }
+    function syncErrorText(e) {
+      const t = (e && e.type) || '';
+      const map = {
+        'peer-unavailable': '部屋が見つかりません。コードが合っているか、進行役が「部屋ができました」と表示されるまで待ってから入室してください',
+        'unavailable-id': 'その部屋コードは既に使われています',
+        'invalid-id': '部屋コードの形式が正しくありません',
+        'network': '同期サーバー（0.peerjs.com）に接続できません。通信環境を確認してください',
+        'server-error': '同期サーバーでエラーが発生しました。少し待って再試行してください',
+        'socket-error': '同期サーバーとの通信でエラーが発生しました',
+        'socket-closed': '同期サーバーとの接続が切れました',
+        'browser-incompatible': 'このブラウザは同期プレイ（WebRTC）に対応していません',
+        'ssl-unavailable': '安全な接続（HTTPS）で開いてください',
+        'webrtc': '端末同士の接続（WebRTC）に失敗しました。Wi-Fi/モバイル回線を切り替えて再試行してください'
+      };
+      return map[t] || ('同期エラーが発生しました' + (t ? '（' + t + '）' : ''));
+    }
+    function syncOpenConns() { return syncConns.filter(c => c && c.open); }
+    function syncBadgeText() {
+      if (syncPhase === 'creating') return '🏠 部屋を作成中…';
+      if (syncPhase === 'connecting') return `📱 部屋 ${syncCode || ''} に接続中…`;
+      if (syncRole === 'host') return `🏠 部屋 ${syncCode}（${syncOpenConns().length}人接続中）`;
+      if (syncRole === 'guest') return `📱 部屋 ${syncCode} 同期中`;
+      if (syncPhase === 'error') return '⚠️ 同期エラー';
+      if (syncPhase === 'disconnected') return '⚠️ 同期が切れました';
+      return '';
+    }
+    function syncPanelHtml() {
+      const status = syncStatusMsg ? `<div id="sync-status" class="text-[11px] font-bold ${syncPhase === 'error' || syncPhase === 'disconnected' ? 'text-red-700' : 'text-amber-900'}">${syncStatusMsg}</div>` : '<div id="sync-status"></div>';
+      if (syncPhase === 'creating') {
+        return `<div class="space-y-2"><div class="text-center text-sm font-black text-amber-900">🏠 部屋を作成中…</div><div class="text-[11px] font-bold text-amber-900 text-center">コードが確定するまで少し待ってね</div>${status}<button onclick="syncCancelSync()" class="w-full py-2 rounded-xl bg-slate-500 text-white font-black text-xs">キャンセル</button></div>`;
+      }
+      if (syncRole === 'host' && (syncPhase === 'waiting' || syncPhase === 'connected')) {
+        const n = syncOpenConns().length;
+        return `<div class="space-y-2 text-center"><div class="text-xs font-black text-emerald-800">✅ 部屋ができました！</div><div class="text-[11px] font-bold text-amber-900">部屋コード</div><div class="text-3xl font-black tracking-[0.35em] text-amber-950">${syncCode}</div><div class="text-xs font-black ${n ? 'text-emerald-800' : 'text-amber-900'}">${n ? `👥 参加者 ${n}人が入室中` : '⏳ 参加者の入室待ち…'}</div><div class="text-[11px] font-bold text-amber-900">参加者にコードを伝えて、全員入ったら冒険スタート！</div>${status}<div class="flex gap-1.5"><button onclick="syncCreateRoom()" class="flex-1 py-2 rounded-xl bg-indigo-700 text-white font-black text-xs">🔄 部屋を作り直す</button><button onclick="syncCancelSync()" class="flex-1 py-2 rounded-xl bg-slate-500 text-white font-black text-xs">部屋を閉じる</button></div></div>`;
+      }
+      if (syncPhase === 'connecting') {
+        return `<div class="space-y-2 text-center"><div class="text-sm font-black text-amber-900">📱 部屋 ${syncCode || ''} に接続中…</div>${status}<button onclick="syncCancelSync()" class="w-full py-2 rounded-xl bg-slate-500 text-white font-black text-xs">キャンセル</button></div>`;
+      }
+      if (syncRole === 'guest' && syncPhase === 'connected') {
+        return `<div class="space-y-2 text-center"><div class="text-sm font-black text-emerald-800">✅ 部屋 ${syncCode} に入室できました！</div><div class="text-[11px] font-bold text-amber-900">${syncGuestStateReceived ? '画面は進行役と同期中です。進行役がスタートするまで待ってね' : '画面を同期しています…'}</div>${status}<button onclick="syncCancelSync()" class="w-full py-2 rounded-xl bg-slate-500 text-white font-black text-xs">退室する</button></div>`;
+      }
+      const retry = (syncPhase === 'error' || syncPhase === 'disconnected')
+        ? (syncLastMode === 'guest' && syncCode
+            ? `<button onclick="syncRetryJoin()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-black text-sm">🔄 部屋 ${syncCode} に再入室を試す</button>`
+            : `<button onclick="syncCreateRoom()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-black text-sm">🔄 部屋作成を再試行</button>`)
+        : '';
+      return `<div class="space-y-2"><button onclick="syncCreateRoom()" class="w-full py-2.5 rounded-xl bg-indigo-700 text-white font-black text-sm">🏠 部屋を作る（進行役）</button><div class="flex gap-1.5"><input id="sync-room-code" inputmode="numeric" autocomplete="off" maxlength="12" value="${syncCode || ''}" placeholder="6桁コード" onkeydown="if(event.key==='Enter')syncJoinRoom()" class="flex-1 bg-white border-2 border-amber-700 rounded-lg px-3 py-2 text-sm font-black text-center tracking-[0.3em]" /><button onclick="syncJoinRoom()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-black text-sm">入室</button></div>${status}${retry}</div>`;
+    }
+    function syncRefreshPanel() {
+      const panel = document.getElementById('sync-panel');
+      if (panel) panel.innerHTML = syncPanelHtml();
       let badge = document.getElementById('sync-badge');
       if (!badge) { badge = document.createElement('div'); badge.id = 'sync-badge';
         badge.className = 'fixed right-3 top-3 z-40 px-3 py-1.5 rounded-full bg-indigo-700 text-white text-[11px] font-black border-2 border-white shadow';
         document.body.appendChild(badge); }
-      badge.textContent = syncRole === 'host' ? `🏠 部屋 ${syncCode}（${syncConns.length}人接続中）` : syncRole === 'guest' ? `📱 部屋 ${syncCode} 同期中` : '';
-      badge.style.display = syncRole ? 'block' : 'none';
-      if (msg) showToast(msg, 'info');
+      const txt = syncBadgeText();
+      badge.textContent = txt;
+      badge.style.display = txt ? 'block' : 'none';
+    }
+    function syncSetStatus(msg, phase, toast) {
+      if (phase) syncPhase = phase;
+      syncStatusMsg = msg || '';
+      syncRefreshPanel();
+      if (toast && msg) showToast(msg, syncPhase === 'error' || syncPhase === 'disconnected' ? 'danger' : 'info');
+    }
+    function syncClearTimers() {
+      [syncTimeoutTimer, syncRequestTimer, syncReconnectTimer].forEach(t => { if (t) clearTimeout(t); });
+      syncTimeoutTimer = syncRequestTimer = syncReconnectTimer = null;
+      if (syncHostTickTimer) { clearInterval(syncHostTickTimer); syncHostTickTimer = null; }
+    }
+    function syncCleanup() {
+      syncAttempt++;
+      syncClearTimers();
+      syncConns.forEach(c => { try { c.close(); } catch (e) {} });
+      syncConns = [];
+      if (syncPeer) { try { syncPeer.destroy(); } catch (e) {} syncPeer = null; }
+      syncRole = null;
+    }
+    function syncCancelSync() {
+      syncCleanup();
+      syncGuestStateReceived = false; syncReconnectCount = 0;
+      syncSetStatus('同期を終了しました', 'idle', true);
+    }
+    function syncFail(msg, mode) {
+      const code = syncCode;
+      syncCleanup();
+      syncCode = code; syncLastMode = mode || syncLastMode;
+      syncSetStatus('❌ ' + msg, 'error', true);
+    }
+    function syncSendTo(conn, obj) {
+      if (!conn || !conn.open) return false;
+      try { conn.send(JSON.stringify(obj)); return true; } catch (e) { return false; }
     }
     function syncSendEvent(obj) {
-      if (syncRole !== 'host' || !syncConns.length) return;
-      const payload = JSON.stringify(obj);
-      syncConns.forEach(c => { try { c.send(payload); } catch (e) {} });
+      if (syncRole !== 'host') return;
+      syncOpenConns().forEach(c => syncSendTo(c, obj));
     }
+    function syncSendStateTo(conn) { return syncSendTo(conn, { type: 'state', state }); }
     function syncBroadcast() {
       if (syncRole !== 'host' || !syncConns.length) return;
       clearTimeout(syncTimer);
       syncTimer = setTimeout(() => {
-        const payload = JSON.stringify({ type: 'state', state });
-        syncConns.forEach(c => { try { c.send(payload); } catch (e) {} });
+        const open = syncOpenConns();
+        open.forEach(c => syncSendStateTo(c));
+        // まだ開いていない接続には、開いた頃にもう一度送る（取りこぼし防止）
+        if (open.length < syncConns.length) setTimeout(() => syncOpenConns().forEach(c => syncSendStateTo(c)), 900);
       }, 120);
     }
-    function syncCreateRoom() {
-      if (typeof Peer === 'undefined') return showToast('同期ライブラリを読み込めませんでした', 'danger');
-      syncCode = String(Math.floor(100000 + Math.random() * 900000));
-      syncPeer = new Peer('shiren-meikyu-' + syncCode);
-      syncPeer.on('open', () => { syncRole = 'host'; syncSetStatus(`部屋コードは ${syncCode} です！参加者に伝えてください`); });
-      syncPeer.on('connection', conn => {
-        syncConns.push(conn);
-        conn.on('open', () => { syncSetStatus('参加者が入室しました！'); conn.send(JSON.stringify({ type: 'state', state })); });
-        conn.on('data', raw => {
-          try { const m = JSON.parse(raw);
-            if (m.type === 'action' && typeof m.code === 'string') {
-              if (m.textValue != null) { const ti = document.getElementById('text-answer-input'); if (ti) ti.value = m.textValue; }
-              eval(m.code);
-            }
-            if (m.type === 'input') { const el = document.getElementById(m.id); if (el) el.value = m.value; }
-          } catch (e) {}
-        });
-        conn.on('close', () => { syncConns = syncConns.filter(c => c !== conn); syncSetStatus(''); });
-      });
-      syncPeer.on('error', e => showToast('同期エラー：' + e.type, 'danger'));
-      setInterval(() => { if (syncRole === 'host' && state.battle?.timerRunning) syncBroadcast(); }, 1000);
+    function syncStartHostTick() {
+      if (syncHostTickTimer) return;
+      syncHostTickCount = 0;
+      syncHostTickTimer = setInterval(() => {
+        if (syncRole !== 'host') return;
+        if (state.battle?.timerRunning) syncBroadcast();
+        if (++syncHostTickCount % 5 === 0) syncOpenConns().forEach(c => syncSendTo(c, { type: 'ping' }));
+      }, 1000);
     }
-    function syncJoinRoom() {
-      const code = (document.getElementById('sync-room-code')?.value || '').trim();
-      if (!/^\d{6}$/.test(code)) return showToast('6桁の部屋コードを入れてください', 'danger');
-      if (typeof Peer === 'undefined') return showToast('同期ライブラリを読み込めませんでした', 'danger');
-      syncCode = code; syncPeer = new Peer();
-      syncPeer.on('open', () => {
-        const conn = syncPeer.connect('shiren-meikyu-' + code, { reliable: true });
+    function syncHostHandleData(conn, raw) {
+      try {
+        const m = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (!m) return;
+        if (m.type === 'hello' || m.type === 'stateRequest') {
+          syncSendTo(conn, { type: 'welcome', code: syncCode, count: syncOpenConns().length });
+          syncSendStateTo(conn);
+          return;
+        }
+        if (m.type === 'action' && typeof m.code === 'string') {
+          if (m.textValue != null) { const ti = document.getElementById('text-answer-input'); if (ti) ti.value = m.textValue; }
+          eval(m.code);
+        }
+        if (m.type === 'input') { const el = document.getElementById(m.id); if (el) el.value = m.value; }
+        if (m.type === 'mgResult') {
+          if (state.battle && state.battle.currentQuest?.mg && state.battle.questPhase === 'open') {
+            if (typeof closeMinigame === 'function') closeMinigame();
+            showToast(m.ok ? '🎉 ミニゲームクリア！' : '💥 ミニゲーム失敗…', m.ok ? 'success' : 'danger');
+            if (m.ok) resolveAnswer(true); else onWrongButtonClicked();
+          }
+        }
+      } catch (e) {}
+    }
+    function syncCreateRoom() {
+      if (typeof Peer === 'undefined') return syncFail('同期ライブラリを読み込めませんでした。ページを再読み込みしてください', 'host');
+      syncCleanup();
+      syncLastMode = 'host'; syncCreateRetries = 0; syncGuestStateReceived = false; syncReconnectCount = 0;
+      const attempt = syncAttempt;
+      const tryCreate = () => {
+        if (attempt !== syncAttempt) return;
+        syncCode = String(Math.floor(100000 + Math.random() * 900000));
+        syncSetStatus('部屋を作成中…（同期サーバーに登録しています）', 'creating', false);
+        let peer;
+        try { peer = new Peer('shiren-meikyu-' + syncCode, syncPeerOptions()); }
+        catch (e) { return syncFail('部屋を作成できませんでした：' + syncErrorText(e), 'host'); }
+        syncPeer = peer;
+        clearTimeout(syncTimeoutTimer);
+        syncTimeoutTimer = setTimeout(() => {
+          if (attempt === syncAttempt && syncPhase === 'creating') syncFail('部屋の作成がタイムアウトしました。通信環境を確認して再試行してください', 'host');
+        }, 15000);
+        peer.on('open', id => {
+          if (attempt !== syncAttempt) return;
+          clearTimeout(syncTimeoutTimer);
+          syncRole = 'host';
+          syncSetStatus(`✅ 部屋ができました！コードは ${syncCode} です。参加者に伝えてください`, 'waiting', true);
+          syncStartHostTick();
+        });
+        peer.on('connection', conn => {
+          if (attempt !== syncAttempt) { try { conn.close(); } catch (e) {} return; }
+          if (!syncConns.includes(conn)) syncConns.push(conn);
+          conn.on('open', () => {
+            if (attempt !== syncAttempt) return;
+            syncSendTo(conn, { type: 'welcome', code: syncCode, count: syncOpenConns().length });
+            syncSendStateTo(conn);
+            [300, 1000, 2500].forEach(ms => setTimeout(() => { if (attempt === syncAttempt) syncSendStateTo(conn); }, ms));
+            syncSetStatus(`👥 参加者が入室しました！（${syncOpenConns().length}人接続中）`, 'connected', true);
+          });
+          conn.on('data', raw => syncHostHandleData(conn, raw));
+          conn.on('close', () => {
+            syncConns = syncConns.filter(c => c !== conn);
+            if (attempt === syncAttempt && syncRole === 'host') {
+              const n = syncOpenConns().length;
+              syncSetStatus(n ? `参加者が退出しました（${n}人接続中）` : '参加者が退出しました。入室待ちです', n ? 'connected' : 'waiting', false);
+            }
+          });
+          conn.on('error', () => {
+            syncConns = syncConns.filter(c => c !== conn);
+            if (attempt === syncAttempt) syncRefreshPanel();
+          });
+        });
+        peer.on('disconnected', () => {
+          if (attempt !== syncAttempt) return;
+          syncSetStatus('⚠️ 同期サーバーとの接続が切れました。再接続しています…', syncRole === 'host' ? 'waiting' : 'creating', true);
+          try { peer.reconnect(); } catch (e) {}
+        });
+        peer.on('error', e => {
+          if (attempt !== syncAttempt) return;
+          if (e && e.type === 'unavailable-id' && syncPhase === 'creating' && syncCreateRetries < 5) {
+            syncCreateRetries++;
+            try { peer.destroy(); } catch (err) {}
+            if (syncPeer === peer) syncPeer = null;
+            syncSetStatus('コードが重なったため、別のコードで作り直しています…', 'creating', false);
+            setTimeout(tryCreate, 400);
+            return;
+          }
+          if (syncPhase === 'creating') syncFail('部屋を作成できませんでした：' + syncErrorText(e), 'host');
+          else syncSetStatus('⚠️ ' + syncErrorText(e), syncPhase, true);
+        });
+      };
+      tryCreate();
+    }
+    function syncRetryJoin() { if (syncCode) syncJoinRoom(syncCode); }
+    function syncJoinRoom(codeArg) {
+      const raw = codeArg != null ? codeArg : (document.getElementById('sync-room-code')?.value || '');
+      const code = syncNormalizeCode(raw);
+      if (!/^\d{6}$/.test(code)) {
+        syncLastMode = 'guest';
+        return syncSetStatus('❌ 6桁の部屋コードを入れてください（数字6桁）', 'error', true);
+      }
+      if (typeof Peer === 'undefined') return syncFail('同期ライブラリを読み込めませんでした。ページを再読み込みしてください', 'guest');
+      syncCleanup();
+      syncCode = code; syncLastMode = 'guest'; syncGuestStateReceived = false; syncReconnectCount = 0;
+      syncGuestConnect(code, syncAttempt, false);
+    }
+    function syncGuestConnect(code, attempt, isReconnect) {
+      syncSetStatus(isReconnect ? `🔄 部屋 ${code} に再接続中…（${syncReconnectCount}/3）` : `📱 部屋 ${code} に接続中…`, 'connecting', !isReconnect);
+      let peer;
+      try { peer = new Peer(syncPeerOptions()); }
+      catch (e) { return syncFail('接続を開始できませんでした：' + syncErrorText(e), 'guest'); }
+      syncPeer = peer;
+      let settled = false;
+      clearTimeout(syncTimeoutTimer);
+      syncTimeoutTimer = setTimeout(() => {
+        if (attempt === syncAttempt && !syncGuestStateReceived) {
+          syncFail(`部屋 ${code} に接続できませんでした。コードが合っているか、進行役の部屋ができているか確認して再試行してください`, 'guest');
+        }
+      }, 20000);
+      peer.on('open', () => {
+        if (attempt !== syncAttempt) return;
+        let conn;
+        try { conn = peer.connect('shiren-meikyu-' + code, { reliable: true }); }
+        catch (e) { return syncFail('接続を開始できませんでした：' + syncErrorText(e), 'guest'); }
         syncConns = [conn];
-        conn.on('open', () => { syncRole = 'guest'; syncSetStatus('入室しました！画面が同期されます'); });
+        conn.on('open', () => {
+          if (attempt !== syncAttempt) return;
+          settled = true;
+          syncRole = 'guest'; syncReconnectCount = 0;
+          syncSetStatus(`✅ 部屋 ${code} に入室できました！画面を同期しています…`, 'connected', true);
+          const request = () => { syncSendTo(conn, { type: 'hello' }); syncSendTo(conn, { type: 'stateRequest' }); };
+          request();
+          let tries = 0;
+          clearTimeout(syncRequestTimer);
+          const again = () => {
+            if (attempt !== syncAttempt || syncGuestStateReceived || tries >= 6) return;
+            tries++; request();
+            syncRequestTimer = setTimeout(again, 2000);
+          };
+          syncRequestTimer = setTimeout(again, 2000);
+        });
         conn.on('data', raw => {
-          try { const m = JSON.parse(raw);
-            if (m.type === 'state') { state = m.state; render(); if (typeof syncBgm === 'function') syncBgm(); }
+          if (attempt !== syncAttempt) return;
+          try {
+            const m = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (!m) return;
+            if (m.type === 'welcome') {
+              syncRole = 'guest';
+              if (!syncGuestStateReceived) syncSetStatus(`✅ 部屋 ${code} に入室できました！画面を同期しています…`, 'connected', false);
+              return;
+            }
+            if (m.type === 'ping') {
+              if (!syncGuestStateReceived) syncSendTo(conn, { type: 'stateRequest' });
+              return;
+            }
+            if (m.type === 'state') {
+              const first = !syncGuestStateReceived;
+              syncGuestStateReceived = true;
+              clearTimeout(syncTimeoutTimer); clearTimeout(syncRequestTimer);
+              const ae = document.activeElement;
+              const keep = (ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))
+                ? { id: ae.id, value: ae.value, ss: ae.selectionStart, se: ae.selectionEnd } : null;
+              const ti0 = document.getElementById('text-answer-input');
+              const draft = ti0 ? ti0.value : null;
+              state = m.state; render();
+              if (!(state.battle && state.battle.currentQuest?.mg && state.battle.questPhase === 'open') && typeof closeMinigame === 'function') closeMinigame();
+              const ti1 = document.getElementById('text-answer-input');
+              if (ti1 && draft) ti1.value = draft;
+              if (keep) {
+                const el = document.getElementById(keep.id);
+                if (el) { el.value = keep.value; el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.ss, keep.se); } catch (e) {} }
+              }
+              if (typeof syncBgm === 'function') syncBgm();
+              syncSetStatus(first ? `✅ 部屋 ${code} と同期できました！` : syncStatusMsg, 'connected', first);
+              return;
+            }
+            if (m.type === 'mgStart') setTimeout(() => { if (typeof startMinigame === 'function') startMinigame(); }, 150);
             if (m.type === 'toast') showToast(m.msg, m.kind);
             if (m.type === 'modal') openModal(m.html);
             if (m.type === 'closeModal') closeModal();
@@ -4690,10 +4944,42 @@
             if (m.type === 'snd') playSoundQuiz(m.kind);
           } catch (e) {}
         });
-        conn.on('close', () => { syncRole = null; syncSetStatus('接続が切れました'); });
-        conn.on('error', () => showToast('部屋に接続できませんでした。コードを確認してください', 'danger'));
+        let dropped = false;
+        const onDrop = () => {
+          if (attempt !== syncAttempt || dropped) return;
+          if (!settled) return; // 接続前の失敗は peer error / timeout で扱う
+          dropped = true;
+          syncConns = [];
+          if (syncReconnectCount < 3) {
+            syncReconnectCount++;
+            const wait = syncReconnectCount * 2000;
+            syncRole = null; syncGuestStateReceived = false;
+            syncSetStatus(`⚠️ 接続が切れました。${wait / 1000}秒後に再接続します（${syncReconnectCount}/3）`, 'disconnected', true);
+            const oldPeer = syncPeer;
+            syncReconnectTimer = setTimeout(() => {
+              if (attempt !== syncAttempt) return;
+              if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+              syncGuestConnect(code, attempt, true);
+            }, wait);
+          } else {
+            syncFail('接続が切れました。再入室を試してください', 'guest');
+          }
+        };
+        conn.on('close', onDrop);
+        conn.on('error', () => { if (settled) onDrop(); });
       });
-      syncPeer.on('error', e => showToast('同期エラー：' + e.type, 'danger'));
+      peer.on('disconnected', () => {
+        if (attempt !== syncAttempt) return;
+        try { peer.reconnect(); } catch (e) {}
+      });
+      peer.on('error', e => {
+        if (attempt !== syncAttempt) return;
+        if (syncGuestStateReceived && syncRole === 'guest') {
+          syncSetStatus('⚠️ ' + syncErrorText(e), 'connected', true);
+          return;
+        }
+        syncFail('入室できませんでした：' + syncErrorText(e), 'guest');
+      });
     }
     // ゲストの操作を進行役へ転送
     document.addEventListener('click', e => {
@@ -4701,10 +4987,17 @@
       const el = e.target.closest('[onclick]');
       if (!el) return;
       const code = el.getAttribute('onclick');
-      if (/Whiteboard|wbSetColor|wbClear|wbSwitch|syncJoinRoom|syncCreateRoom/.test(code)) return;
+      if (/Whiteboard|wbSetColor|wbClear|wbSwitch|syncJoinRoom|syncCreateRoom|syncRetryJoin|syncCancelSync|startVoiceAnswer|startMinigame|openRules|closeRules|rulesGo|toggleBgm|toggleSe|playSoundQuiz/.test(code)) return;
       e.preventDefault(); e.stopPropagation();
       const ti = document.getElementById('text-answer-input');
       try { syncConns[0].send(JSON.stringify({ type: 'action', code, textValue: ti ? ti.value : null })); } catch (err) {}
+    }, true);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.target.id !== 'text-answer-input') return;
+      e.preventDefault();
+      if (syncRole === 'guest') {
+        try { syncConns[0].send(JSON.stringify({ type: 'action', code: 'judgeTextAnswer()', textValue: e.target.value })); } catch (err) {}
+      } else judgeTextAnswer();
     }, true);
     document.addEventListener('change', e => {
       if (syncRole !== 'guest' || !e.target.id) return;
@@ -4775,7 +5068,9 @@
         if (input) input.value = text;
         if (btn) btn.textContent = '🎤 音声';
         showToast(`聞き取りました：「${text}」`, 'success');
-        setTimeout(() => judgeTextAnswer(), 500);
+        if (typeof syncRole !== 'undefined' && syncRole === 'guest') {
+          try { syncConns[0].send(JSON.stringify({ type: 'action', code: 'judgeTextAnswer()', textValue: text })); } catch (e) {}
+        } else setTimeout(() => judgeTextAnswer(), 500);
       };
       rec.onerror = () => { if (btn) btn.textContent = '🎤 音声'; showToast('聞き取れませんでした。もう一度どうぞ', 'danger'); };
       rec.onend = () => { if (btn && btn.textContent.includes('聞き取り')) btn.textContent = '🎤 音声'; };
