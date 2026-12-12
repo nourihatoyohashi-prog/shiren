@@ -917,7 +917,12 @@
       // サウンドクイズ
       { id: 'q211', attr: '感覚', players: '1人', time: 30, snd: 'count', title: '🎧 サウンド：何回鳴った？', q: '音をよく聞け！\n効果音は何回鳴った？', hint: '「もう1回聞く」で再再生できる', answer: '4回' },
       { id: 'q212', attr: '感覚', players: '1人', time: 30, snd: 'pitch', title: '🎧 サウンド：高いのはどっち？', q: '2つの音が鳴る。\n音が高いのは何番目？', hint: '2回聞き比べてみよう', answer: '2番目' },
-      { id: 'q213', attr: '瞬発', players: '2人', time: 30, snd: 'rhythm', title: '🎧 サウンド：リズムの拍数', q: 'リズムを聞け！\n拍（音）は全部で何回鳴った？', hint: '指で数えながら聞こう', answer: '6回' }
+      { id: 'q213', attr: '瞬発', players: '2人', time: 30, snd: 'rhythm', title: '🎧 サウンド：リズムの拍数', q: 'リズムを聞け！\n拍（音）は全部で何回鳴った？', hint: '指で数えながら聞こう', answer: '6回' },
+      // 2人専用協力問題
+      { id: 'q301', attr: '協力', players: '2人', time: 60, duoOnly: true, title: '🎭 ジェスチャー伝言', q: '1人がお題「動物」を声を出さずジェスチャーで伝え、もう1人が当てよ！3問中2問正解で成功', hint: '耳・しっぽ・鳴き方を体で表現しよう', answer: '3問中2問当てれば正解' },
+      { id: 'q302', attr: '協力', players: '2人', time: 40, duoOnly: true, title: '🪞 シンクロポーズ', q: '「せーの」の声だけで、2人同時に同じポーズを取れ！3回中2回そろえば成功', hint: 'ガッツポーズ・ピース・両手バンザイが王道', answer: '3回中2回そろえば正解' },
+      { id: 'q303', attr: '協力', players: '2人', time: 60, duoOnly: true, title: '🎨 2人で1つの絵', q: 'ホワイトボードを半分ずつ担当して、2人で1つの「勇者の顔」を描け！相談は最初の10秒だけ', hint: '中心線を決めて、目・鼻・口の位置を合わせよう', answer: '1つの顔に見えれば正解' },
+      { id: 'q304', attr: '協力', players: '2人', time: 45, duoOnly: true, title: '🤝 背中合わせ起き上がり', q: '2人で背中合わせに座り、腕を組んで手を使わずに立ち上がれ！さらにそのまま3歩歩けたら完璧', hint: '息を合わせて同時に力を入れよう', answer: '2人とも立てば正解' }
     ];
 
     // =========================================================================
@@ -1513,7 +1518,8 @@
         hiddenRun: null, battle: null,
         encountered: ['slime'], bestiaryAll: false, bestiaryMonster: 'slime',
         usedQuestIds: [], customQuests: [],
-        difficulty: 'normal', overdrive: 0, relics: [], stats: {}, routeSwitchUsed: false, curseNextBattle: false
+        difficulty: 'normal', overdrive: 0, relics: [], stats: {}, routeSwitchUsed: false, curseNextBattle: false,
+        playMode: 'coop', duo: { combo: 0, lastCorrectId: null, bond: 0 }, versus: { turnPid: 1, scores: {}, sabotage: {}, pendingSabotageFor: null }
       };
     }
 
@@ -1640,6 +1646,7 @@
       const count = state.setupCount;
       const bossChoice = document.getElementById('setup-boss')?.value || 'random';
       const diff = state.difficulty || 'normal';
+      const mode = (count === 2 && state.playMode === 'versus') ? 'versus' : 'coop';
       const initHp = diff === 'hard' ? 4 : 5;
       const newPlayers = Array.from({ length: count }, (_, i) => ({
         id: i + 1, avatar: AVATARS[i], name: document.getElementById(`setup-p${i + 1}`)?.value?.trim() || `勇者${i + 1}`,
@@ -1647,7 +1654,7 @@
       }));
       const keepCustom = state.customQuests || [], bOn = state.bgmOn, sOn = state.seOn, bV = state.bgmVol, sV = state.seVol;
       state = createInitialState();
-      state.difficulty = diff;
+      state.difficulty = diff; state.playMode = mode;
       state.customQuests = keepCustom; state.bgmOn = bOn; state.seOn = sOn; state.bgmVol = bV; state.seVol = sV;
       state.setupCount = count; state.playerCount = count; state.players = newPlayers;
       state.finalBossType = bossChoice;
@@ -1671,6 +1678,17 @@
       if (!state.relics) state.relics = [];
       if (!state.stats) state.stats = {};
       (state.players || []).forEach(pl => { if (!state.stats[pl.id]) state.stats[pl.id] = { correct: 0, weak: 0, damageTaken: 0, kills: 0, clutch: 0, coop: 0 }; });
+      if (!state.playMode) state.playMode = 'coop';
+      if (!state.duo) state.duo = { combo: 0, lastCorrectId: null, bond: 0 };
+      if (state.duo.combo === undefined) state.duo.combo = 0;
+      if (state.duo.bond === undefined) state.duo.bond = 0;
+      if (!state.versus) state.versus = { turnPid: 1, scores: {}, sabotage: {}, pendingSabotageFor: null };
+      if (!state.versus.scores) state.versus.scores = {};
+      if (!state.versus.sabotage) state.versus.sabotage = {};
+      (state.players || []).forEach(pl => {
+        if (!state.versus.scores[pl.id]) state.versus.scores[pl.id] = { correct: 0, dmg: 0, kills: 0 };
+        if (state.versus.sabotage[pl.id] === undefined) state.versus.sabotage[pl.id] = 0;
+      });
     }
     function grantQuestReward(m, label) {
       if (m.gil) state.gil += m.gil;
@@ -2162,7 +2180,7 @@
         questPhase: 'idle', currentQuest: null, selectedRespondents: [], shieldActive: false, hintShown: false,
         timerSec: 0, timerRunning: false, stopwatchRunning: false, stopwatchStart: 0, stopwatchResult: null,
         memoryRevealed: false, memoryHidden: false,
-        npcJoin: opts.npcJoin || null, gatekeeper: !!opts.gatekeeper, torchNode: !!state._torchBattleNext, npcTimeBonus: 0
+        npcJoin: opts.npcJoin || null, gatekeeper: !!opts.gatekeeper, torchNode: !!state._torchBattleNext, npcTimeBonus: 0, cheerLeft: 2, shibari: null
       };
       state._torchBattleNext = false;
       AudioEngine.se('encounter', t.isBoss ? 'boss' : t.isRare ? 'rare' : 'normal');
@@ -2183,21 +2201,32 @@
         if (b.enemy.omegaFinish && b.hp === 1) { forced = '全員'; showToast('🌟 オメガHP1！トドメの「全員協力」を引き直しました！', 'gold'); }
         else if (b.enemy.id === 'treant' && b.hp <= 2 && !b.treantTriggered) { forced = '2人'; b.treantTriggered = true; showToast('🌳 トレント特殊！「2人協力」強制指定！', 'gold'); }
       }
-      const eligible = getAllQuests().filter(q => !(state.playerCount === 2 && q.players === '3人'));
+      const eligible = getAllQuests().filter(q => !(state.playerCount === 2 && q.players === '3人') && (!q.duoOnly || state.playerCount === 2));
       let pool = eligible.filter(q => !state.usedQuestIds.includes(q.id));
       if (!pool.length) { state.usedQuestIds = []; pool = [...eligible]; }
       if (forced) { const fp = pool.filter(q => q.players === forced); pool = fp.length ? fp : eligible.filter(q => q.players === forced); }
-      const q = pool[Math.floor(Math.random() * pool.length)];
+      let q = pool[Math.floor(Math.random() * pool.length)];
+      if (!forced && isDuo() && Math.random() < 0.3) {
+        const duoPool = pool.filter(x => x.duoOnly);
+        if (duoPool.length) q = duoPool[Math.floor(Math.random() * duoPool.length)];
+      }
       state.usedQuestIds.push(q.id);
       b.currentQuest = q; b.questPhase = 'preview'; b.hintShown = false; b.memoryRevealed = false; b.memoryHidden = false; b.stopwatchRunning = false; b.stopwatchResult = null;
       const aliveIds = state.players.filter(p => p.hp > 0).map(p => p.id);
       const req = getRequiredCount(q.players);
       b.selectedRespondents = b.isSpecialOath ? [b.oathPlayerId] : (q.players === '全員' || req >= aliveIds.length) ? [...aliveIds] : [];
+      if (isVersus() && q.players === '1人' && !b.isSpecialOath) {
+        ensureStateDefaults();
+        let turnP = state.players.find(x => x.id === state.versus.turnPid && x.hp > 0);
+        if (!turnP) turnP = state.players.find(x => x.hp > 0);
+        if (turnP) b.selectedRespondents = [turnP.id];
+      }
       saveState(); render();
     }
 
     function toggleRespondent(pid) {
       const b = state.battle; if (!b?.currentQuest || b.isSpecialOath) return;
+      if (isVersus() && b.currentQuest.players === '1人') return showToast('⚔️ 対戦モード：回答者は交互に固定！', 'info');
       const req = getRequiredCount(b.currentQuest.players);
       const p = state.players.find(x => x.id === pid);
       if (!p || !canPlayerJoin(p, b.currentQuest.players)) return;
@@ -2326,6 +2355,8 @@
       if (b.selectedRespondents.length < getRequiredCount(b.currentQuest.players)) return showToast('指定人数の回答者を選んでください！', 'danger');
       AudioEngine.se('quest');
       b.questPhase = 'open';
+      b.shibari = (isDuo() && Math.random() < 0.35) ? SHIBARI_LIST[Math.floor(Math.random() * SHIBARI_LIST.length)] : null;
+      if (b.shibari) showToast(`🎲 縛りお題【${b.shibari.name}】${b.shibari.desc}（正解で+50G）`, 'gold');
       if (b.currentQuest.obs) { setTimeout(() => showObservation(b.currentQuest.obs), 80); if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'obs', kind: b.currentQuest.obs }); }
       if (b.currentQuest.snd) { setTimeout(() => playSoundQuiz(b.currentQuest.snd), 350); if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'snd', kind: b.currentQuest.snd }); }
       b.specialTurn = !!(b.enemy.isBoss && b.turn % 3 === 0);
@@ -2343,6 +2374,12 @@
         if (state.floor === 2 && !state.hiddenRun) t = Math.max(5, t - 3);
         if (b.npcTimeBonus) { t += b.npcTimeBonus; b.npcTimeBonus = 0; }
         if (hasRelic('guardianBell') && state.players.some(pl => pl.hp === 1)) t += 5;
+        if (isVersus() && state.versus?.pendingSabotageFor && b.selectedRespondents.includes(state.versus.pendingSabotageFor)) {
+          t = Math.max(5, t - 10);
+          const victim = state.players.find(x => x.id === state.versus.pendingSabotageFor);
+          state.versus.pendingSabotageFor = null;
+          showToast(`😈 妨害発動！${victim ? victim.name : ''} の制限時間-10秒！`, 'danger');
+        }
         b.timerSec = t; startBattleTimer();
       } else b.timerSec = 0;
       saveState(); render();
@@ -2503,8 +2540,9 @@
       if (itemId === 'phoenix') { p.hp = 3; p.fatigued = false; }
       else if (itemId === 'elixir') { p.hp = p.maxHp; p.fatigued = false; }
       else { p.hp = Math.min(p.maxHp, p.hp + 2 + (hasPartySkill('chef') ? 1 : 0)); p.fatigued = false; }
+      if (isDuo()) gainBond(25);
       AudioEngine.se('item'); saveState(); closeModal(); render();
-      showToast(`✨ ${p.name} に ${ITEMS[itemId].name} を使用しました！`, 'success');
+      showToast(`✨ ${p.name} に ${ITEMS[itemId].name} を使用しました！${isDuo() ? '💞絆+25' : ''}`, 'success');
     }
 
     // =========================================================================
@@ -2540,6 +2578,73 @@
     function bumpStat(pid, key, amt = 1) {
       ensureStateDefaults();
       if (state.stats[pid]) state.stats[pid][key] = (state.stats[pid][key] || 0) + amt;
+    }
+    // ===== 2人プレイ要素 =====
+    const SHIBARI_LIST = [
+      { icon: '✋', name: '逆手の試練', desc: '利き手じゃない方で書いて答えよう' },
+      { icon: '🤫', name: '無言の試練', desc: '声を出さずに答えよう（相談も筆談のみ）' },
+      { icon: '🙈', name: '暗闇の試練', desc: '回答者は目を閉じ、相方の声だけで答えよう' },
+      { icon: '🦵', name: '片足の試練', desc: '回答者は片足立ちのまま答えよう' },
+      { icon: '🐢', name: 'ゆっくり試練', desc: '全ての動作をスローモーションで答えよう' }
+    ];
+    function isDuo() { return state.playerCount === 2 && (state.players || []).length === 2; }
+    function isVersus() { return isDuo() && state.playMode === 'versus'; }
+    function gainBond(amt) {
+      if (!isDuo()) return;
+      ensureStateDefaults();
+      const before = state.duo.bond || 0;
+      state.duo.bond = Math.min(100, before + amt);
+      if (before < 100 && state.duo.bond >= 100) showToast('💞 絆ゲージMAX！「絆の必殺技」が使える！', 'gold');
+    }
+    function useBondMove() {
+      const b = state.battle;
+      if (!isDuo() || !b || (state.duo?.bond || 0) < 100 || b.isSpecialOath || state.hiddenRun) return;
+      state.duo.bond = 0;
+      b.hp = Math.max(0, b.hp - 4);
+      state.players.forEach(pl => { if (pl.hp > 0) pl.hp = Math.min(pl.maxHp, pl.hp + 1); });
+      AudioEngine.se('victory');
+      showCutscene('skill', '💞 絆の必殺技！', `${b.enemy.name} に4ダメージ＋2人ともHP+1！`, '💞', b.enemy.id);
+      if (b.hp === 0) { Engine3D.triggerDefeatVfx(); saveState(); render(); setTimeout(() => { if (state.battle) handleEnemyDefeated(state.players.map(p => p.id)); }, 800); }
+      else { saveState(); render(); }
+    }
+    function cheerSupport() {
+      const b = state.battle;
+      if (!isDuo() || !b || b.questPhase !== 'open') return;
+      if (b.cheerLeft === undefined) b.cheerLeft = 2;
+      if (b.cheerLeft <= 0) return showToast('📣 応援はこの戦闘ではもう使えない！', 'danger');
+      if (!b.timerRunning) return showToast('📣 制限時間のある問題で応援できる！', 'info');
+      b.cheerLeft -= 1;
+      b.timerSec += 10;
+      AudioEngine.se('item');
+      const supporter = state.players.find(p => !b.selectedRespondents.includes(p.id));
+      showToast(`📣 ${supporter ? supporter.name : '相方'} の応援！制限時間+10秒（残り応援${b.cheerLeft}回）`, 'success');
+      saveState(); render();
+    }
+    function useSabotage(pid) {
+      if (!isVersus()) return;
+      ensureStateDefaults();
+      if ((state.versus.sabotage[pid] || 0) <= 0) return;
+      state.versus.sabotage[pid] -= 1;
+      const other = state.players.find(p => p.id !== pid);
+      state.versus.pendingSabotageFor = other ? other.id : null;
+      AudioEngine.se('wrong');
+      showToast(`😈 妨害カード発動！${other ? other.name : '相手'} の次の問題は制限時間-10秒！`, 'danger');
+      saveState(); render();
+    }
+    function versusScoreText() {
+      ensureStateDefaults();
+      return state.players.map(pl => { const sc = state.versus.scores[pl.id] || {}; return `${pl.avatar}${pl.name} 正解${sc.correct || 0}／ダメ${sc.dmg || 0}／撃破${sc.kills || 0}`; }).join('　vs　');
+    }
+    function renderVersusResultHtml() {
+      if (!isVersus()) return '';
+      ensureStateDefaults();
+      const ranked = state.players.map(pl => { const sc = state.versus.scores[pl.id] || {}; return { pl, sc, total: (sc.correct || 0) * 2 + (sc.dmg || 0) + (sc.kills || 0) * 5 }; }).sort((a, b2) => b2.total - a.total);
+      const draw = ranked.length > 1 && ranked[0].total === ranked[1].total;
+      return `<div class="grimoire-card rounded-2xl p-4 space-y-2 border-2 border-rose-400 text-left">
+        <div class="text-center text-lg font-black text-rose-300">⚔️ 対戦モード結果</div>
+        <div class="text-center font-black text-amber-200 text-base">${draw ? '🤝 引き分け！' : `👑 勝者：${ranked[0].pl.avatar} ${ranked[0].pl.name}`}</div>
+        ${ranked.map(({ pl, sc, total }) => `<div class="flex items-center justify-between gap-2 bg-[#12101b] border border-slate-700 rounded-xl px-3 py-2 text-xs"><span class="font-black text-white">${pl.avatar} ${pl.name}</span><span class="text-slate-300 font-bold">正解${sc.correct || 0}／ダメージ${sc.dmg || 0}／撃破${sc.kills || 0}（計${total}点）</span></div>`).join('')}
+      </div>`;
     }
     function gainOverdrive(amt) {
       ensureStateDefaults();
@@ -2665,7 +2770,34 @@
       }
 
       if (isCorrect) {
+        let comboBonus = 0;
+        if (isDuo()) {
+          ensureStateDefaults();
+          if (respondents.length === 1) {
+            const pid = respondents[0];
+            if (state.duo.lastCorrectId === null || state.duo.lastCorrectId === undefined) state.duo.combo = Math.max(1, state.duo.combo || 0);
+            else if (state.duo.lastCorrectId !== pid) state.duo.combo = (state.duo.combo || 0) + 1;
+            state.duo.lastCorrectId = pid;
+          } else {
+            state.duo.combo = (state.duo.combo || 0) + 1;
+            state.duo.lastCorrectId = null;
+          }
+          if (state.duo.combo === 3) {
+            comboBonus = 1;
+            gainBond(25);
+            setTimeout(() => showCutscene('skill', '🤝 相棒コンボ3！', 'ダメージ+1＆絆ゲージ+25！', '🤝', null), 350);
+          } else if (state.duo.combo >= 5) {
+            state.players.forEach(pl => { if (pl.skills.length) pl.mp = Math.min(100, (pl.mp || 0) + 50); });
+            setTimeout(() => showCutscene('skill', '🤝 相棒コンボ5！', '2人ともMP+50！', '✨', null), 350);
+            state.duo.combo = 0; state.duo.lastCorrectId = null;
+          } else if (state.duo.combo >= 2) {
+            showToast(`🤝 相棒コンボ ${state.duo.combo}！`, 'gold');
+          }
+          if (q.attr === '協力') gainBond(25);
+          if (b.shibari) { state.gil += 50; showToast(`🎲 縛り【${b.shibari.name}】達成ボーナス +50G！`, 'gold'); b.shibari = null; }
+        }
         let dmg = q.players === '1人' ? 1 : q.players === '全員' ? 3 : 2;
+        dmg += comboBonus;
         const weakMatch = (b.enemy.weak === q.attr || b.enemy.weak2 === q.attr || (b.enemy.weak === '全属性' && q.players !== '1人'));
         if (weakMatch) dmg += 1;
         if (q.players === '1人' && state.players.find(p => p.id === respondents[0])?.skills.includes('warrior')) dmg += 1;
@@ -2730,6 +2862,20 @@
           state.bossGate.progress = 1; state.bossGate.done = true;
           setTimeout(() => showCutscene('item', '🔥 松明に火が灯った！', 'ボスの扉が開くようになった！', '🔥', null), 500);
         }
+        if (isVersus()) {
+          ensureStateDefaults();
+          respondents.forEach(id => {
+            const sc = state.versus.scores[id];
+            if (sc) { sc.correct += 1; sc.dmg += dmg; }
+          });
+          if (respondents.length === 1 && Math.random() < 0.4) {
+            state.versus.sabotage[respondents[0]] = (state.versus.sabotage[respondents[0]] || 0) + 1;
+            const holder = state.players.find(x => x.id === respondents[0]);
+            showToast(`😈 ${holder ? holder.name : ''} が妨害カードを手に入れた！`, 'gold');
+          }
+          const nextP = state.players.find(x => x.id !== state.versus.turnPid);
+          if (nextP) state.versus.turnPid = nextP.id;
+        }
         checkMissionAuto({ weakMatch, dmg, coop: q.players !== '1人' });
         AudioEngine.se('correct'); setTimeout(() => AudioEngine.se('attack', weakMatch ? 'weak' : 'normal'), 160);
 
@@ -2750,6 +2896,8 @@
         }
       } else {
         state.streak = 0; b.bossNoDamage = false;
+        if (isDuo()) { ensureStateDefaults(); if ((state.duo.combo || 0) >= 2) showToast('💔 相棒コンボが途切れた…', 'danger'); state.duo.combo = 0; state.duo.lastCorrectId = null; b.shibari = null; }
+        if (isVersus()) { ensureStateDefaults(); const nextP = state.players.find(x => x.id !== state.versus.turnPid); if (nextP) state.versus.turnPid = nextP.id; }
         if (b.overdriveTrial) { b.overdriveTrial = false; showToast('🔥 合体必殺技は不発に終わった…', 'danger'); }
         let hpOneTriggered = false;
         if (b.partyShield) {
@@ -2885,6 +3033,7 @@
     }
     function handleEnemyDefeated(respondents = []) {
       respondents.forEach(id => bumpStat(id, 'kills'));
+      if (isVersus()) { ensureStateDefaults(); respondents.forEach(id => { if (state.versus.scores[id]) state.versus.scores[id].kills += 1; }); }
       AudioEngine.se('defeat');
       const b = state.battle, e = b.enemy;
       showCutscene('defeat', e.isBoss ? '👑 ボス撃破！' : '⚔️ 撃破！', `${e.name} を倒した！`, null, e.id);
@@ -2899,6 +3048,7 @@
       else if (b.dropType === 'normal') { droppedItem = NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)]; addItem(droppedItem); }
 
       checkQuestEvents({ bossNoDamageWin: !!(e.isBoss && b.bossNoDamage), rareDefeat: !!e.isRare, bossDefeat: !!e.isBoss });
+      if (e.isBoss && isVersus()) setTimeout(() => showToast(`⚔️ 対戦途中経過：${versusScoreText()}`, 'gold'), 1000);
       if (b.gatekeeper && state.bossGate?.type === 'gatekeeper') {
         state.bossGate.progress = 1; state.bossGate.done = true;
         setTimeout(() => showCutscene('item', '👹 門番を撃破！', 'ボスの扉が開いた！', '🚪', null), 900);
@@ -3005,8 +3155,8 @@
       Engine3D.syncScene();
 
       if (state.screen === 'setup') { hud.classList.add('hidden'); nav.classList.add('hidden'); main.innerHTML = renderSetupScreen(); document.querySelectorAll('img[data-scene-art]').forEach(im => { const a = SCENE_ART[im.dataset.sceneArt]; if (a) im.src = a; }); return; }
-      if (state.screen === 'victory') { hud.classList.add('hidden'); nav.classList.add('hidden'); main.innerHTML = `<div class="py-6 text-center space-y-4"><div class="text-5xl">🏆👑</div><h1 class="text-2xl font-black text-[#f3ce6d]">試練の迷宮 3D 完全制覇！！</h1><div class="parchment rounded-2xl p-4 text-sm font-bold">到達Lv.${state.level} ／ 所持金 ${state.gil}G ／ 難易度：${{ normal: 'ふつう', hard: 'ハード', short: 'ショート' }[state.difficulty || 'normal']}</div>${renderAwardsHtml()}<button onclick="executeResetGame()" class="gold-btn px-8 py-3 rounded-xl">🔄 新しい冒険へ</button></div>`; return; }
-      if (state.screen === 'gameover') { hud.classList.add('hidden'); nav.classList.add('hidden'); main.innerHTML = `<div class="py-6 text-center space-y-4"><div class="text-5xl">💀</div><h1 class="text-2xl font-black text-red-400">パーティ全滅…</h1><div class="parchment rounded-2xl p-4 text-sm font-bold">到達：第${state.floor}階層 ／ Lv.${state.level}</div>${renderAwardsHtml()}<button onclick="executeResetGame()" class="gold-btn px-8 py-3 rounded-xl">🔄 もう一度挑戦する</button></div>`; return; }
+      if (state.screen === 'victory') { hud.classList.add('hidden'); nav.classList.add('hidden'); main.innerHTML = `<div class="py-6 text-center space-y-4"><div class="text-5xl">🏆👑</div><h1 class="text-2xl font-black text-[#f3ce6d]">試練の迷宮 3D 完全制覇！！</h1><div class="parchment rounded-2xl p-4 text-sm font-bold">到達Lv.${state.level} ／ 所持金 ${state.gil}G ／ 難易度：${{ normal: 'ふつう', hard: 'ハード', short: 'ショート' }[state.difficulty || 'normal']}</div>${renderVersusResultHtml()}${renderAwardsHtml()}<button onclick="executeResetGame()" class="gold-btn px-8 py-3 rounded-xl">🔄 新しい冒険へ</button></div>`; return; }
+      if (state.screen === 'gameover') { hud.classList.add('hidden'); nav.classList.add('hidden'); main.innerHTML = `<div class="py-6 text-center space-y-4"><div class="text-5xl">💀</div><h1 class="text-2xl font-black text-red-400">パーティ全滅…</h1><div class="parchment rounded-2xl p-4 text-sm font-bold">到達：第${state.floor}階層 ／ Lv.${state.level}</div>${renderVersusResultHtml()}${renderAwardsHtml()}<button onclick="executeResetGame()" class="gold-btn px-8 py-3 rounded-xl">🔄 もう一度挑戦する</button></div>`; return; }
 
       hud.classList.remove('hidden'); nav.classList.remove('hidden');
       renderHud();
@@ -3058,6 +3208,8 @@
             <div class="space-y-1.5">${inputs}</div>
             <div class="grid grid-cols-3 gap-2">${[['normal', '⚔️ ふつう'], ['hard', '💀 ハード'], ['short', '⏱️ ショート']].map(([d, label]) => `<button onclick="state.difficulty='${d}';AudioEngine.se('ui');render();" class="py-2.5 rounded-xl font-black text-xs border-2 ${(state.difficulty || 'normal') === d ? 'bg-[#e5b84b] text-[#241608] border-[#fff3c4]' : 'bg-[#12101b] text-slate-300 border-slate-700'}">${label}</button>`).join('')}</div>
             <div class="text-[11px] font-bold text-slate-300 text-center">${state.difficulty === 'hard' ? '💀 ハード：初期HP4・敵HP+2・報酬1.5倍' : state.difficulty === 'short' ? '⏱️ ショート迷宮：2階層でクリア・敵が弱め' : '⚔️ ふつう：全4階層の冒険'}</div>
+            ${state.setupCount === 2 ? `<div class="grid grid-cols-2 gap-2">${[['coop', '🤝 協力モード'], ['versus', '⚔️ 対戦モード']].map(([m, label]) => `<button onclick="state.playMode='${m}';AudioEngine.se('ui');render();" class="py-2.5 rounded-xl font-black text-xs border-2 ${(state.playMode || 'coop') === m ? 'bg-rose-500 text-white border-rose-200' : 'bg-[#12101b] text-slate-300 border-slate-700'}">${label}</button>`).join('')}</div>
+            <div class="text-[11px] font-bold text-slate-300 text-center">${state.playMode === 'versus' ? '⚔️ 対戦：回答者は交互に固定。正解数・ダメージ・撃破数を競い、妨害カードで相手の時間を削れる！' : '🤝 協力：相棒コンボ・絆ゲージ・応援で2人の連携が光る！'}</div>` : ''}
             <select id="setup-boss" class="w-full bg-[#12101b] border border-slate-600 rounded-xl px-3 py-2 text-xs text-white">
               <option value="random">😈 最終ボス：ランダム（アビス or オメガ）</option>
               <option value="abyss">😈 知識の魔王アビス</option>
@@ -3532,6 +3684,23 @@
       const odPct = Math.min(100, state.overdrive || 0);
       const odBar = `<div class="flex items-center gap-2"><span class="text-[11px] font-black text-orange-300 shrink-0">🔥 OD ${odPct}%</span><div class="flex-1 h-2.5 bg-slate-900 rounded-full overflow-hidden border border-orange-500/50"><div class="h-full bg-gradient-to-r from-orange-600 to-amber-300" style="width:${odPct}%"></div></div>${odPct >= 100 && !b.isSpecialOath && !state.hiddenRun ? `<button onclick="useOverdrive()" class="shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-red-600 border-2 border-amber-300 text-white text-xs font-black animate-pulse">🔥 合体必殺技！</button>` : ''}</div>`;
       const npcBar = state.npc ? `<div class="text-[11px] font-bold text-indigo-200 bg-indigo-950/70 px-2 py-1 rounded">${state.npc.icon} ${state.npc.name} 同行中（3ターンごとに『${state.npc.skillName}』）</div>` : '';
+      let duoBar = '';
+      if (isDuo()) {
+        ensureStateDefaults();
+        const bondPct = Math.min(100, state.duo.bond || 0);
+        const combo = state.duo.combo || 0;
+        const attacker = b.selectedRespondents.length === 1 ? state.players.find(x => x.id === b.selectedRespondents[0]) : null;
+        const supporter = attacker ? state.players.find(x => x.id !== attacker.id) : null;
+        const cheerLeft = b.cheerLeft === undefined ? 2 : b.cheerLeft;
+        duoBar = `<div class="space-y-1.5 bg-[#1d1430] border border-pink-400/40 rounded-2xl p-2.5">
+          <div class="flex items-center gap-2"><span class="text-[11px] font-black text-pink-300 shrink-0">💞 絆 ${bondPct}%</span><div class="flex-1 h-2.5 bg-slate-900 rounded-full overflow-hidden border border-pink-500/50"><div class="h-full bg-gradient-to-r from-pink-600 to-rose-300" style="width:${bondPct}%"></div></div>${bondPct >= 100 && !b.isSpecialOath && !state.hiddenRun ? `<button onclick="useBondMove()" class="shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 border-2 border-pink-200 text-white text-xs font-black animate-pulse">💞 絆の必殺技！</button>` : ''}</div>
+          <div class="flex items-center justify-between gap-2 text-[11px] font-black"><span class="${combo >= 2 ? 'text-amber-300' : 'text-slate-400'}">🤝 相棒コンボ ${combo}${combo >= 1 ? '（交互正解で継続！3でダメ+1／5でMP+50）' : ''}</span>${isVersus() ? `<span class="text-rose-300">⚔️ 対戦中</span>` : ''}</div>
+          ${attacker && supporter ? `<div class="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-200"><span>⚔️ 攻撃担当：${attacker.avatar}${attacker.name}　🛡️ 支援担当：${supporter.avatar}${supporter.name}</span>${b.questPhase === 'open' ? `<button onclick="cheerSupport()" ${cheerLeft <= 0 ? 'disabled' : ''} class="shrink-0 px-3 py-1.5 rounded-xl ${cheerLeft > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-400'} text-xs font-black">📣 応援！+10秒（残${cheerLeft}）</button>` : ''}</div>` : ''}
+          ${b.shibari && b.questPhase === 'open' ? `<div class="text-[11px] font-black text-purple-200 bg-purple-950/80 px-2 py-1 rounded">${b.shibari.icon} 縛り【${b.shibari.name}】${b.shibari.desc}（正解で+50G）</div>` : ''}
+          ${isVersus() ? `<div class="text-[11px] font-bold text-rose-100 bg-rose-950/60 px-2 py-1 rounded">⚔️ ${versusScoreText()}${state.versus.pendingSabotageFor ? `　😈 妨害待機中：${(state.players.find(x => x.id === state.versus.pendingSabotageFor) || {}).name || ''} の次問題-10秒` : ''}</div>
+          <div class="flex gap-1.5">${state.players.filter(pl => (state.versus.sabotage[pl.id] || 0) > 0).map(pl => `<button onclick="useSabotage(${pl.id})" class="px-3 py-1.5 rounded-xl bg-rose-700 border border-rose-300 text-white text-xs font-black">😈 ${pl.name}の妨害カード×${state.versus.sabotage[pl.id]}</button>`).join('')}</div>` : ''}
+        </div>`;
+      }
 
       let phaseHtml = '';
       if (b.questPhase === 'barrier' && b.barrier?.active) {
@@ -3584,6 +3753,7 @@
           </div>
           ${partsBar}
           ${odBar}
+          ${duoBar}
           ${npcBar}
           ${specialBar}
           ${itemBar}
