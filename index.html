@@ -175,7 +175,7 @@
       @keyframes rareArt { 0% { transform: scale(.2) rotate(-7deg); filter: brightness(3.2); opacity: 0; } 20% { transform: scale(1.18) rotate(2deg); filter: brightness(1.8); opacity: 1; } 38% { transform: scale(1); filter: brightness(1.08); } 82% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.09); opacity: .15; } }
       /* マップ：松明の明かり＋ボスに近づくほど暗くなるビネット */
       #map-darkness { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.1s ease; z-index: 5;
-        background: radial-gradient(ellipse 62% 58% at 50% 52%, transparent 30%, rgba(4,2,12,.38) 68%, rgba(2,0,8,.92) 100%); }
+        background: radial-gradient(ellipse 78% 72% at 50% 52%, transparent 48%, rgba(4,2,12,.20) 78%, rgba(2,0,8,.68) 100%); }
     
       /* ===== 全体アニメ風テーマ ===== */
       body {
@@ -1135,7 +1135,7 @@
             const len = FLOORS[state.floor - 1].branches.top.nodes.length;
             const prog = state.nodeState === 'start' ? 0 : state.nodeState === 'choose_branch' ? 0.15
               : state.nodeState.startsWith('branch_') ? parseInt(state.nodeState.split('_')[1], 10) / (len + 1) : 0.95;
-            dark = 0.22 + prog * 0.55; // 松明の周りだけ明るく、ボスに近づくほど暗い
+            dark = 0.10 + prog * 0.36; // 松明の周りだけ明るく、ボスに近づくほど暗い
           }
           darkEl.style.opacity = dark.toFixed(2);
         }
@@ -1225,8 +1225,8 @@
         const t = themes[themeId] || themes[1];
         this.scene.background = new THREE.Color(t.bg);
         this.scene.fog = new THREE.FogExp2(t.fog, 0.05);
-        this.envGroup.add(new THREE.HemisphereLight(t.light, 0x0a0a0f, 0.55));
-        const dir = new THREE.DirectionalLight(0xffe8c8, 1.0); dir.position.set(5, 10, 6);
+        this.envGroup.add(new THREE.HemisphereLight(t.light, 0x0a0a0f, 0.9));
+        const dir = new THREE.DirectionalLight(0xffe8c8, 1.3); dir.position.set(5, 10, 6);
         dir.castShadow = true; dir.shadow.mapSize.set(1024, 1024);
         dir.shadow.camera.left = -8; dir.shadow.camera.right = 8; dir.shadow.camera.top = 8; dir.shadow.camera.bottom = -8;
         const rim = new THREE.PointLight(0xff8c2e, 2.2, 16); rim.position.set(-4, 3.2, -4);
@@ -1283,7 +1283,7 @@
         const pos = new Float32Array(75 * 3);
         for (let i = 0; i < 75; i++) { pos[i * 3] = (Math.random() - 0.5) * 14; pos[i * 3 + 1] = Math.random() * 6; pos[i * 3 + 2] = (Math.random() - 0.5) * 14; }
         pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        this.ambientParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xffa02e, size: 0.09, transparent: true, opacity: 0.85 }));
+        this.ambientParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xffa02e, size: 0.09, transparent: true, opacity: 0.45 }));
         this.envGroup.add(this.ambientParticles);
       },
 
@@ -1296,17 +1296,19 @@
         const glow = g.createRadialGradient(128, 128, 30, 128, 128, 126);
         glow.addColorStop(0, (ring || '#facc15') + 'aa'); glow.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = glow; g.fillRect(0, 0, 256, 256);
-        g.beginPath(); g.arc(128, 128, 92, 0, Math.PI * 2);
-        g.fillStyle = 'rgba(24,18,48,0.88)'; g.fill();
-        g.lineWidth = 11; g.strokeStyle = ring || '#facc15'; g.stroke();
+        g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(20,14,44,0.94)'; g.fill();
+        g.lineWidth = 22; g.strokeStyle = '#ffffff'; g.stroke();
+        g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2);
+        g.lineWidth = 13; g.strokeStyle = ring || '#facc15'; g.stroke();
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = '900 116px sans-serif';
-        g.lineWidth = 14; g.strokeStyle = '#1e1b2e'; g.strokeText(main, 128, sub ? 116 : 132);
-        g.fillStyle = '#fff7cc'; g.fillText(main, 128, sub ? 116 : 132);
+        g.font = '900 134px sans-serif';
+        g.lineWidth = 16; g.strokeStyle = '#1e1b2e'; g.strokeText(main, 128, sub ? 114 : 132);
+        g.fillStyle = '#fff7cc'; g.fillText(main, 128, sub ? 114 : 132);
         if (sub) {
-          g.beginPath(); g.arc(192, 192, 44, 0, Math.PI * 2);
-          g.fillStyle = 'rgba(255,248,231,0.96)'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#1e1b2e'; g.stroke();
-          g.font = '58px sans-serif'; g.fillText(sub, 192, 196);
+          g.beginPath(); g.arc(196, 196, 50, 0, Math.PI * 2);
+          g.fillStyle = 'rgba(255,248,231,0.98)'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#1e1b2e'; g.stroke();
+          g.font = '66px sans-serif'; g.fillText(sub, 196, 200);
         }
         const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
         this._texCache[key] = tex; return tex;
@@ -1317,10 +1319,18 @@
         const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240;
         const g = cv.getContext('2d');
         const grad = g.createLinearGradient(0, 0, 0, 240);
-        grad.addColorStop(0, '#3730a3'); grad.addColorStop(1, '#17122e');
+        grad.addColorStop(0, '#4f46e5'); grad.addColorStop(1, '#241b4d');
         g.fillStyle = grad; g.fillRect(0, 0, 320, 240);
-        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '110px sans-serif';
-        g.fillText((MONSTERS[id] || {}).emoji || '👹', 160, 124);
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '138px sans-serif';
+        g.fillText((MONSTERS[id] || {}).emoji || '👹', 160, 112);
+        const drawLabel = () => {
+          g.fillStyle = 'rgba(10,6,28,0.88)'; g.fillRect(0, 196, 320, 44);
+          g.fillStyle = '#fde68a'; g.font = '900 27px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(((MONSTERS[id] || {}).name || '').slice(0, 10), 160, 219);
+          g.lineWidth = 14; g.strokeStyle = '#ffffff'; g.strokeRect(7, 7, 306, 226);
+          g.lineWidth = 7; g.strokeStyle = '#f59e0b'; g.strokeRect(7, 7, 306, 226);
+        };
+        drawLabel();
         const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
         this._texCache[key] = tex;
         if (typeof MONSTER_ART !== 'undefined' && MONSTER_ART[id]) {
@@ -1337,7 +1347,7 @@
             g.lineTo(0, r); g.quadraticCurveTo(0, 0, r, 0); g.closePath(); g.clip();
             g.drawImage(img, (320 - w) / 2, (240 - h) / 2, w, h);
             g.restore();
-            g.lineWidth = 12; g.strokeStyle = '#1e1b2e'; g.strokeRect(6, 6, 308, 228);
+            drawLabel();
             tex.needsUpdate = true;
           };
           img.src = MONSTER_ART[id];
@@ -1421,14 +1431,14 @@
         Object.entries(nodes).forEach(([k, pos]) => {
           const isBoss = k === 'boss';
           const c = k.startsWith('top') ? 0xef4444 : k.startsWith('mid') ? 0x3b82f6 : k.startsWith('bot') ? 0x22c55e : isBoss ? 0xe5b84b : 0x94a3b8;
-          const pad = new THREE.Mesh(new THREE.CylinderGeometry(isBoss ? 0.95 : 0.62, isBoss ? 1.1 : 0.72, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x878d94, roughness: 0.85, metalness: 0.08 }));
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(isBoss ? 1.18 : 0.78, isBoss ? 1.34 : 0.9, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0xb6bec9, roughness: 0.85, metalness: 0.08 }));
           pad.castShadow = true; pad.receiveShadow = true;
           pad.position.copy(pos); this.actorGroup.add(pad);
-          const rune = new THREE.Mesh(new THREE.TorusGeometry(isBoss ? 0.72 : 0.44, 0.045, 6, 24), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 }));
+          const rune = new THREE.Mesh(new THREE.TorusGeometry(isBoss ? 0.92 : 0.58, 0.07, 6, 24), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.5 }));
           rune.rotation.x = Math.PI / 2; rune.position.set(pos.x, pos.y + 0.17, pos.z); this.actorGroup.add(rune);
           if (isBoss) {
             const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.8 }));
-            cr.position.set(pos.x, 2.35, pos.z); cr.userData.spin = true; this.actorGroup.add(cr);
+            cr.position.set(pos.x, 2.75, pos.z); cr.userData.spin = true; this.actorGroup.add(cr);
           }
         });
 
@@ -1451,8 +1461,8 @@
           }
         }
 
-        const dim = sp => { sp.material.opacity = 0.26; sp.material.color = new THREE.Color(0x8a8a8a); return sp; };
-        const badge = (main, sub, ring, x, y, z, sc = 0.36) => {
+        const dim = sp => { sp.material.opacity = 0.3; sp.material.color = new THREE.Color(0x8a8a8a); return sp; };
+        const badge = (main, sub, ring, x, y, z, sc = 0.48) => {
           const sp = this.mapSprite(this.mapIconTex(main, sub, ring), sc, sc);
           sp.position.set(x, y, z); sp.renderOrder = 4; this.actorGroup.add(sp); return sp;
         };
@@ -1461,16 +1471,18 @@
 
         // STARTマスのモンスター
         {
-          const sp = this.mapSprite(this.mapMonsterTex(f.start.monster), 0.95, 0.71);
-          sp.position.set(nodes.start.x, 0.72, nodes.start.z - 0.58); sp.renderOrder = 2;
+          const halo = this.mapSprite(this.mapGlowTex(), 2.1, 2.1, state.nodeState !== 'start' ? 0.1 : 0.5, 0xfff2b0);
+          halo.position.set(nodes.start.x, 0.92, nodes.start.z - 0.58); halo.renderOrder = 1; this.actorGroup.add(halo);
+          const sp = this.mapSprite(this.mapMonsterTex(f.start.monster), 1.32, 0.99);
+          sp.position.set(nodes.start.x, 0.92, nodes.start.z - 0.58); sp.renderOrder = 2;
           if (state.nodeState !== 'start') dim(sp); else this.addMapAnim(sp, 'bob', 0, 0.05);
           this.actorGroup.add(sp);
-          if (state.nodeState !== 'start') badge('✓', '', '#22c55e', nodes.start.x - 0.45, 1.15, nodes.start.z - 0.5, 0.34);
+          if (state.nodeState !== 'start') badge('✓', '', '#22c55e', nodes.start.x - 0.62, 1.45, nodes.start.z - 0.5, 0.46);
         }
         // ボス：大きな影＋姿
         {
           const bossId = f.boss === 'FINAL' ? state.resolvedFinalBoss : f.boss;
-          const shadow = this.mapSprite(this.mapMonsterTex(bossId), 3.7, 2.78, 0.52, 0x07070f);
+          const shadow = this.mapSprite(this.mapMonsterTex(bossId), 4.3, 3.23, 0.45, 0x07070f);
           shadow.position.set(nodes.boss.x + 0.35, 1.95, nodes.boss.z - 1.55); shadow.renderOrder = 0;
           this.actorGroup.add(shadow); this.addMapAnim(shadow, 'sway', 0, 0.16);
           [-0.34, 0.34].forEach(off => {
@@ -1478,13 +1490,16 @@
             eye.position.set(nodes.boss.x + 0.35 + off, 2.3, nodes.boss.z - 0.95);
             this.actorGroup.add(eye); this.addMapAnim(eye, 'pulse', off * 4, 0.25);
           });
-          const sp = this.mapSprite(this.mapMonsterTex(bossId), 1.55, 1.16);
-          sp.position.set(nodes.boss.x, 0.95, nodes.boss.z); sp.renderOrder = 2;
+          const halo = this.mapSprite(this.mapGlowTex(), 3.4, 3.4, 0.55, 0xffd34d);
+          halo.position.set(nodes.boss.x, 1.25, nodes.boss.z); halo.renderOrder = 1; this.actorGroup.add(halo);
+          this.addMapAnim(halo, 'pulse', 0.4, 0.12);
+          const sp = this.mapSprite(this.mapMonsterTex(bossId), 2.2, 1.65);
+          sp.position.set(nodes.boss.x, 1.22, nodes.boss.z); sp.renderOrder = 2;
           this.actorGroup.add(sp); this.addMapAnim(sp, 'bob', 1.2, 0.06);
-          badge('👑', '', '#facc15', nodes.boss.x, 1.85, nodes.boss.z, 0.44);
-          if (gateTargets.has('boss')) { const x = badge('✖', '', '#ef4444', nodes.boss.x + 0.75, 1.5, nodes.boss.z, 0.5); this.addMapAnim(x, 'pulse', 0, 0.22); }
+          badge('👑', '', '#facc15', nodes.boss.x, 2.32, nodes.boss.z, 0.62);
+          if (gateTargets.has('boss')) { const x = badge('✖', '', '#ef4444', nodes.boss.x + 0.95, 1.85, nodes.boss.z, 0.66); this.addMapAnim(x, 'pulse', 0, 0.22); }
           if (state.nodeState === 'pre_boss' || state.nodeState === 'boss') {
-            const cur = badge('▼', '', '#facc15', nodes.boss.x, 2.5, nodes.boss.z, 0.42);
+            const cur = badge('▼', '', '#facc15', nodes.boss.x, 3.0, nodes.boss.z, 0.58);
             this.addMapAnim(cur, 'bob', 0, 0.14);
           }
         }
@@ -1496,54 +1511,61 @@
             const special = (fx.nodes || {})[key], specialUsed = !!(fx.used || {})[key];
             let main = null;
             if (special === 'trap' && !specialUsed) {
-              const crack = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15),
+              const crack = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4),
                 new THREE.MeshBasicMaterial({ map: this.mapCrackTex(), transparent: true, opacity: 0.92, depthWrite: false }));
               crack.rotation.x = -Math.PI / 2; crack.position.set(pos.x, pos.y + 0.18, pos.z); crack.renderOrder = 1;
               this.actorGroup.add(crack);
-              main = this.mapSprite(this.mapIconTex('🕳️', '', '#78716c'), 0.5, 0.5, 0.55);
-              main.position.set(pos.x, 0.62, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              main = this.mapSprite(this.mapIconTex('🕳️', '', '#d6d3d1'), 0.78, 0.78, 0.9);
+              main.position.set(pos.x, 0.78, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
             } else if (special && SPECIAL_ICON[special]) {
               const [icon, ring] = SPECIAL_ICON[special];
               const glowCol = special === 'fountain' ? 0x38bdf8 : special === 'warp' ? 0xa855f7 : 0xffc93c;
-              const glow = this.mapSprite(this.mapGlowTex(), 1.7, 1.7, specialUsed ? 0.1 : 0.5, glowCol);
-              glow.position.set(pos.x, 0.85, pos.z); glow.renderOrder = 1; this.actorGroup.add(glow);
+              const glow = this.mapSprite(this.mapGlowTex(), 2.4, 2.4, specialUsed ? 0.1 : 0.65, glowCol);
+              glow.position.set(pos.x, 1.02, pos.z); glow.renderOrder = 1; this.actorGroup.add(glow);
               if (!specialUsed) this.addMapAnim(glow, 'pulse', ki + i, 0.18);
               if (special === 'fountain') {
-                const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 8, 28),
+                const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.07, 8, 28),
                   new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.3 }));
                 ringM.rotation.x = Math.PI / 2; ringM.position.set(pos.x, pos.y + 0.2, pos.z);
                 this.actorGroup.add(ringM);
               }
-              main = this.mapSprite(this.mapIconTex(icon, '', ring), 0.92, 0.92);
-              main.position.set(pos.x, 0.88, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              main = this.mapSprite(this.mapIconTex(icon, '', ring), 1.28, 1.28);
+              main.position.set(pos.x, 1.04, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
               if (!specialUsed && !cleared) this.addMapAnim(main, special === 'nest' ? 'wobble' : 'bob', ki * 1.7 + i, special === 'nest' ? 0.16 : 0.09);
             } else if (node.type === 'event') {
-              main = this.mapSprite(this.mapIconTex('？', EVENT_ICON[node.eventId] || '✨', '#c084fc'), 0.88, 0.88);
-              main.position.set(pos.x, 0.9, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              main = this.mapSprite(this.mapIconTex('？', EVENT_ICON[node.eventId] || '✨', '#c084fc'), 1.24, 1.24);
+              main.position.set(pos.x, 1.06, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
               if (!cleared) this.addMapAnim(main, 'bob', ki * 1.3 + i * 0.9, 0.13);
             } else if (MONSTERS[node.monster] && MONSTERS[node.monster].isRare) {
               // レアは姿を見せない：金色の「？」だけ
-              main = this.mapSprite(this.mapIconTex('？', '✨', '#facc15'), 0.88, 0.88);
-              main.position.set(pos.x, 0.9, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              main = this.mapSprite(this.mapIconTex('？', '✨', '#facc15'), 1.24, 1.24);
+              main.position.set(pos.x, 1.06, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
               if (!cleared) this.addMapAnim(main, 'bob', ki + i, 0.13);
             } else {
-              main = this.mapSprite(this.mapMonsterTex(node.monster), 0.92, 0.69);
-              main.position.set(pos.x, 0.68, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              main = this.mapSprite(this.mapMonsterTex(node.monster), 1.34, 1.0);
+              main.position.set(pos.x, 0.9, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
               if (!cleared) this.addMapAnim(main, 'bob', ki * 2.1 + i * 1.1, current ? 0.09 : 0.05);
               const bonus = node.doubleReward ? '✨' : node.dropType ? '🎁' : node.bonusGil ? '💰' : '';
-              if (bonus && !cleared) badge(bonus, '', '#facc15', pos.x + 0.46, 1.12, pos.z, 0.34);
+              if (bonus && !cleared) badge(bonus, '', '#facc15', pos.x + 0.64, 1.48, pos.z, 0.46);
+            }
+            if (main && special !== 'trap') {
+              const halo = this.mapSprite(this.mapGlowTex(), main.scale.x * 1.75, main.scale.x * 1.75,
+                (cleared || specialUsed) ? 0.08 : 0.5, current ? 0xffd34d : 0xfff2b0);
+              halo.position.set(main.position.x, main.position.y, main.position.z);
+              halo.renderOrder = 1; this.actorGroup.add(halo);
+              if (!cleared && !specialUsed) this.addMapAnim(halo, 'pulse', ki + i * 0.7, 0.1);
             }
             if (main && (cleared || specialUsed)) dim(main);
-            if (cleared) badge('✓', '', '#22c55e', pos.x - 0.46, 1.12, pos.z, 0.34);
-            if (gateTargets.has(key)) { const x = badge('✖', '', '#ef4444', pos.x + 0.5, 1.45, pos.z, 0.52); this.addMapAnim(x, 'pulse', i, 0.24); }
+            if (cleared) badge('✓', '', '#22c55e', pos.x - 0.64, 1.48, pos.z, 0.46);
+            if (gateTargets.has(key)) { const x = badge('✖', '', '#ef4444', pos.x + 0.68, 1.85, pos.z, 0.66); this.addMapAnim(x, 'pulse', i, 0.24); }
             if (state.nodeState === 'choose_branch' && i === 1) {
-              const q = badge('？', '', '#facc15', pos.x, 1.5, pos.z, 0.44);
+              const q = badge('？', '', '#facc15', pos.x, 1.9, pos.z, 0.58);
               this.addMapAnim(q, 'bob', ki * 1.4, 0.14);
             }
             if (current) {
-              const cur = badge('▼', '', '#facc15', pos.x, 1.62, pos.z, 0.42);
+              const cur = badge('▼', '', '#facc15', pos.x, 2.02, pos.z, 0.58);
               this.addMapAnim(cur, 'bob', 0, 0.15);
-              const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.05, 8, 32),
+              const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.07, 8, 32),
                 new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 1.4 }));
               ringM.rotation.x = Math.PI / 2; ringM.position.set(pos.x, pos.y + 0.2, pos.z);
               this.actorGroup.add(ringM); this.addMapAnim(ringM, 'pulse', 0, 0.14);
@@ -1551,10 +1573,10 @@
             // NPC（ライバル）の姿
             if (fx.npcNode === key && fx.npcId && NPC_TYPES[fx.npcId]) {
               const npc = NPC_TYPES[fx.npcId];
-              const sp = this.mapSprite(this.mapIconTex(npc.icon, '', '#818cf8'), 0.72, 0.72);
-              sp.position.set(pos.x + 0.62, 0.78, pos.z + 0.42); sp.renderOrder = 3;
+              const sp = this.mapSprite(this.mapIconTex(npc.icon, '', '#818cf8'), 0.98, 0.98);
+              sp.position.set(pos.x + 0.72, 0.92, pos.z + 0.42); sp.renderOrder = 3;
               this.actorGroup.add(sp); this.addMapAnim(sp, 'bob', 2.4, 0.07);
-              if (!fx.npcTalked) { const b = badge('💬', '', '#818cf8', pos.x + 0.98, 1.32, pos.z + 0.42, 0.36); this.addMapAnim(b, 'bob', 0.6, 0.1); }
+              if (!fx.npcTalked) { const b = badge('💬', '', '#818cf8', pos.x + 1.16, 1.56, pos.z + 0.42, 0.48); this.addMapAnim(b, 'bob', 0.6, 0.1); }
             }
           });
         });
@@ -1590,7 +1612,7 @@
           }
           const geo = new THREE.BufferGeometry();
           geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-          const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: cfg.color, size: cfg.size, transparent: true, opacity: 0.85, depthWrite: false }));
+          const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: cfg.color, size: cfg.size, transparent: true, opacity: 0.45, depthWrite: false }));
           pts.renderOrder = 5;
           this.actorGroup.add(pts);
           this.weather = { points: pts, vel, cfg };
@@ -1609,11 +1631,11 @@
         this.actorGroup.add(this.torchLight);
         this.torchGlow = this.mapSprite(this.mapGlowTex(), 2.5, 2.5, 0.34, 0xffa02e);
         this.torchGlow.renderOrder = 1; this.actorGroup.add(this.torchGlow);
-        this.torchFlame = this.mapSprite(this.mapIconTex('🔥', '', '#ff8c2e'), 0.44, 0.44);
+        this.torchFlame = this.mapSprite(this.mapIconTex('🔥', '', '#ff8c2e'), 0.54, 0.54);
         this.torchFlame.renderOrder = 4; this.actorGroup.add(this.torchFlame);
         // 仲間NPCのコマ
         if (state.npc) {
-          this.companionSprite = this.mapSprite(this.mapIconTex(state.npc.icon, '', '#818cf8'), 0.58, 0.58);
+          this.companionSprite = this.mapSprite(this.mapIconTex(state.npc.icon, '', '#818cf8'), 0.78, 0.78);
           this.companionSprite.renderOrder = 3; this.actorGroup.add(this.companionSprite);
         }
         this.updatePawnTarget();
