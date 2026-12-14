@@ -160,6 +160,22 @@
         border: 5px solid rgba(255,213,74,.9); border-radius: 50%; box-shadow: 0 0 34px rgba(255,190,60,.8), inset 0 0 34px rgba(255,190,60,.5);
         animation: cutsceneRing 1.15s ease-out forwards; }
       @keyframes cutsceneRing { 0% { transform: scale(.35); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+      /* レア突如出現 */
+      .rare-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(255,240,170,.98), rgba(255,190,40,.75) 42%, rgba(120,70,0,.25) 78%, transparent); animation: rareFlash .9s ease-out forwards; }
+      @keyframes rareFlash { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
+      .rare-rays { position: absolute; left: 50%; top: 46%; width: 560px; height: 560px; margin: -280px 0 0 -280px; border-radius: 50%;
+        background: repeating-conic-gradient(from 0deg, rgba(255,215,80,.5) 0deg 9deg, transparent 9deg 22deg);
+        -webkit-mask-image: radial-gradient(circle, #000 0 34%, transparent 68%); mask-image: radial-gradient(circle, #000 0 34%, transparent 68%);
+        animation: rareRays 2.3s linear forwards; }
+      @keyframes rareRays { 0% { transform: rotate(0deg) scale(.55); opacity: 0; } 18% { opacity: 1; } 100% { transform: rotate(85deg) scale(1.18); opacity: .1; } }
+      .rare-bang { position: absolute; left: 50%; top: -58px; transform: translateX(-50%); font-size: 76px; font-weight: 900; color: #fff7cc;
+        text-shadow: 4px 4px 0 #b45309, -2px -2px 0 #1e1b2e, 0 0 42px rgba(255,200,40,.95); animation: rareBang .6s cubic-bezier(.2,1.8,.4,1) both; z-index: 2; }
+      @keyframes rareBang { 0% { transform: translateX(-50%) scale(3.2) rotate(-12deg); opacity: 0; } 100% { transform: translateX(-50%) scale(1) rotate(-5deg); opacity: 1; } }
+      .rare-art { animation: rareArt 2.3s ease-out forwards; }
+      @keyframes rareArt { 0% { transform: scale(.2) rotate(-7deg); filter: brightness(3.2); opacity: 0; } 20% { transform: scale(1.18) rotate(2deg); filter: brightness(1.8); opacity: 1; } 38% { transform: scale(1); filter: brightness(1.08); } 82% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.09); opacity: .15; } }
+      /* マップ：松明の明かり＋ボスに近づくほど暗くなるビネット */
+      #map-darkness { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.1s ease; z-index: 5;
+        background: radial-gradient(ellipse 62% 58% at 50% 52%, transparent 30%, rgba(4,2,12,.38) 68%, rgba(2,0,8,.92) 100%); }
     
       /* ===== 全体アニメ風テーマ ===== */
       body {
@@ -303,6 +319,7 @@
   <!-- Real-Time 3D WebGL Viewport -->
   <section id="stage-3d-wrap">
     <canvas id="stage-3d-canvas"></canvas>
+    <div id="map-darkness"></div>
     <div id="enemy-art-wrap" class="absolute inset-0 pointer-events-none" style="display:none">
       <img id="enemy-art-bg" alt="" />
       <div id="enemy-art-shadow"></div>
@@ -572,6 +589,20 @@
         } else if (type === 'pressure') {
           [110, 116.5, 220].forEach((f, i) => this.note(f, 0.9, 'sawtooth', d, 0.2, i * 0.06, 600));
           this.noise(0.7, d, 0.14, 0, 400);
+        } else if (type === 'rareSurprise') {
+          // 突如出現の衝撃音：ドン！→金色のきらめき
+          this.noise(0.28, d, 0.4, 0, 900, 'bandpass');
+          this.note(58, 0.75, 'sine', d, 0.46, 0, 260);
+          this.note(116.5, 0.55, 'sawtooth', d, 0.2, 0.02, 500);
+          [1318.5, 1568, 2093, 2637].forEach((f, i) => this.note(f, 0.42, 'sine', d, 0.24, 0.1 + i * 0.07, 3800));
+          this.noise(0.7, d, 0.08, 0.12, 8000, 'highpass');
+        } else if (type === 'hatch') {
+          [0, 0.16, 0.32].forEach(t0 => this.noise(0.07, d, 0.26, t0, 2600, 'bandpass'));
+          this.note(392, 0.3, 'square', d, 0.18, 0.48, 1200);
+          this.note(587.3, 0.45, 'square', d, 0.2, 0.62, 1400);
+        } else if (type === 'splash') {
+          this.noise(0.55, d, 0.24, 0, 1400, 'bandpass');
+          [659.3, 880, 1174.7].forEach((f, i) => this.note(f, 0.3, 'sine', d, 0.16, 0.08 + i * 0.08, 3000));
         } else if (type === 'fanfare') {
           [523.3, 523.3, 523.3, 659.3, 784, 1046.5].forEach((f, i) => this.note(f, i === 5 ? 0.8 : 0.22, 'triangle', d, 0.26, i * 0.14, 2600));
           this.noise(0.6, d, 0.06, 0.7, 7000, 'highpass');
@@ -983,6 +1014,8 @@
       envGroup: null, actorGroup: null, vfxGroup: null,
       ambientParticles: null, portalVortex: null,
       pawns: [], pawnTarget: new THREE.Vector3(-4.5, 0.55, 0),
+      mapAnims: [], weather: null, torchLight: null, torchFlame: null, torchGlow: null,
+      companionSprite: null, crackSprite: null, _texCache: {},
       monsterRoot: null, monsterAnim: { type: 'idle', t: 0 },
       vfxParticles: [],
       orbit: { theta: 0.25, phi: 1.15, radius: 7.2, targetTheta: 0.25, targetPhi: 1.15, targetRadius: 7.2, targetY: 1.3, isDragging: false, lastX: 0, lastY: 0 },
@@ -1041,6 +1074,20 @@
         el.addEventListener('touchstart', e => { if (e.touches.length === 1) onS(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
         el.addEventListener('touchmove', e => { if (e.touches.length === 1) onM(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
         el.addEventListener('touchend', onE);
+        // 隠し通路：壁のヒビをタップ（ドラッグと区別）
+        let tapX = 0, tapY = 0, tapT = 0;
+        el.addEventListener('pointerdown', e => { tapX = e.clientX; tapY = e.clientY; tapT = Date.now(); });
+        el.addEventListener('pointerup', e => {
+          if (this.mode !== 'map' || !this.crackSprite || !this.camera) return;
+          if (Math.hypot(e.clientX - tapX, e.clientY - tapY) > 10 || Date.now() - tapT > 450) return;
+          const r = el.getBoundingClientRect();
+          const nd = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+          const rc = new THREE.Raycaster(); rc.setFromCamera(nd, this.camera);
+          if (!rc.intersectObject(this.crackSprite).length) return;
+          if (typeof syncRole !== 'undefined' && syncRole === 'guest') {
+            try { syncConns[0].send(JSON.stringify({ type: 'action', code: 'openHiddenPassage()' })); } catch (err) {}
+          } else if (typeof openHiddenPassage === 'function') openHiddenPassage();
+        });
       },
 
       setPreset(name) {
@@ -1060,7 +1107,7 @@
           const obj = group.children[0];
           group.remove(obj);
           obj.traverse(c => {
-            if (c.geometry) c.geometry.dispose();
+            if (c.geometry && !c.isSprite) c.geometry.dispose();
             if (c.material) { if (Array.isArray(c.material)) c.material.forEach(m => m.dispose()); else c.material.dispose(); }
           });
         }
@@ -1081,6 +1128,17 @@
       syncScene() {
         if (!this.available) return;
         const lbl = document.getElementById('stage-3d-label');
+        const darkEl = document.getElementById('map-darkness');
+        if (darkEl) {
+          let dark = 0;
+          if (state.screen === 'game' && !state.battle && state.activeTab !== 'bestiary') {
+            const len = FLOORS[state.floor - 1].branches.top.nodes.length;
+            const prog = state.nodeState === 'start' ? 0 : state.nodeState === 'choose_branch' ? 0.15
+              : state.nodeState.startsWith('branch_') ? parseInt(state.nodeState.split('_')[1], 10) / (len + 1) : 0.95;
+            dark = 0.22 + prog * 0.55; // 松明の周りだけ明るく、ボスに近づくほど暗い
+          }
+          darkEl.style.opacity = dark.toFixed(2);
+        }
 
         if (state.screen === 'setup') {
           if (this.activeKey !== 'title_omega') {
@@ -1116,7 +1174,9 @@
           return;
         }
 
-        const key = `map_${state.floor}_${state.playerCount}`;
+        const fx = state.mapFx || {};
+        const gateSig = state.bossGate ? `${state.bossGate.type}${state.bossGate.progress}${state.bossGate.done ? 1 : 0}${(state.bossGate.collected || []).join('')}` : '';
+        const key = `map_${state.floor}_${state.playerCount}_${state.nodeState}_${state.selectedBranch || ''}_${gateSig}_${Object.keys(fx.used || {}).join(',')}_${fx.hiddenOpened ? 1 : 0}_${fx.npcTalked ? 1 : 0}_${state.npc ? state.npc.id : ''}`;
         if (this.activeKey !== key) {
           this.activeKey = key; this.mode = 'map';
           this.buildMapScene(state.floor); this.setPreset('dramatic');
@@ -1227,12 +1287,107 @@
         this.envGroup.add(this.ambientParticles);
       },
 
+
+      mapIconTex(main, sub, ring) {
+        const key = `icon|${main}|${sub || ''}|${ring || ''}`;
+        if (this._texCache[key]) return this._texCache[key];
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        const g = cv.getContext('2d');
+        const glow = g.createRadialGradient(128, 128, 30, 128, 128, 126);
+        glow.addColorStop(0, (ring || '#facc15') + 'aa'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = glow; g.fillRect(0, 0, 256, 256);
+        g.beginPath(); g.arc(128, 128, 92, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(24,18,48,0.88)'; g.fill();
+        g.lineWidth = 11; g.strokeStyle = ring || '#facc15'; g.stroke();
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 116px sans-serif';
+        g.lineWidth = 14; g.strokeStyle = '#1e1b2e'; g.strokeText(main, 128, sub ? 116 : 132);
+        g.fillStyle = '#fff7cc'; g.fillText(main, 128, sub ? 116 : 132);
+        if (sub) {
+          g.beginPath(); g.arc(192, 192, 44, 0, Math.PI * 2);
+          g.fillStyle = 'rgba(255,248,231,0.96)'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#1e1b2e'; g.stroke();
+          g.font = '58px sans-serif'; g.fillText(sub, 192, 196);
+        }
+        const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+        this._texCache[key] = tex; return tex;
+      },
+      mapMonsterTex(id) {
+        const key = `mon|${id}`;
+        if (this._texCache[key]) return this._texCache[key];
+        const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240;
+        const g = cv.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 0, 240);
+        grad.addColorStop(0, '#3730a3'); grad.addColorStop(1, '#17122e');
+        g.fillStyle = grad; g.fillRect(0, 0, 320, 240);
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '110px sans-serif';
+        g.fillText((MONSTERS[id] || {}).emoji || '👹', 160, 124);
+        const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+        this._texCache[key] = tex;
+        if (typeof MONSTER_ART !== 'undefined' && MONSTER_ART[id]) {
+          const img = new Image();
+          img.onload = () => {
+            const sc = Math.max(320 / img.width, 240 / img.height);
+            const w = img.width * sc, h = img.height * sc;
+            g.save();
+            g.beginPath();
+            const r = 30;
+            g.moveTo(r, 0); g.lineTo(320 - r, 0); g.quadraticCurveTo(320, 0, 320, r);
+            g.lineTo(320, 240 - r); g.quadraticCurveTo(320, 240, 320 - r, 240);
+            g.lineTo(r, 240); g.quadraticCurveTo(0, 240, 0, 240 - r);
+            g.lineTo(0, r); g.quadraticCurveTo(0, 0, r, 0); g.closePath(); g.clip();
+            g.drawImage(img, (320 - w) / 2, (240 - h) / 2, w, h);
+            g.restore();
+            g.lineWidth = 12; g.strokeStyle = '#1e1b2e'; g.strokeRect(6, 6, 308, 228);
+            tex.needsUpdate = true;
+          };
+          img.src = MONSTER_ART[id];
+        }
+        return tex;
+      },
+      mapCrackTex() {
+        if (this._texCache.crack) return this._texCache.crack;
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        const g = cv.getContext('2d');
+        g.lineCap = 'round';
+        const crack = (pts, w, col) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+        const main = [[128, 8], [112, 62], [142, 104], [118, 150], [140, 196], [124, 248]];
+        crack(main, 13, 'rgba(255,240,200,0.35)'); crack(main, 7, 'rgba(5,3,10,0.95)');
+        crack([[128, 66], [78, 96], [44, 92]], 5, 'rgba(5,3,10,0.9)');
+        crack([[138, 108], [190, 132], [224, 124]], 5, 'rgba(5,3,10,0.9)');
+        crack([[122, 152], [76, 182], [48, 210]], 4, 'rgba(5,3,10,0.85)');
+        crack([[140, 196], [188, 216], [216, 244]], 4, 'rgba(5,3,10,0.85)');
+        const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+        this._texCache.crack = tex; return tex;
+      },
+      mapGlowTex() {
+        if (this._texCache.glow) return this._texCache.glow;
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        const g = cv.getContext('2d');
+        const grad = g.createRadialGradient(128, 128, 8, 128, 128, 126);
+        grad.addColorStop(0, 'rgba(255,255,255,0.95)'); grad.addColorStop(0.4, 'rgba(255,255,255,0.38)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+        const tex = new THREE.CanvasTexture(cv);
+        this._texCache.glow = tex; return tex;
+      },
+      mapSprite(tex, w, h, opacity = 1, color = 0xffffff) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity, color, depthWrite: false }));
+        sp.scale.set(w, h, 1);
+        return sp;
+      },
+      addMapAnim(obj, kind, phase = 0, amp = 0.08) {
+        this.mapAnims.push({ obj, kind, baseY: obj.position.y, baseX: obj.position.x, phase, amp, sx: obj.scale.x, sy: obj.scale.y, op: obj.material ? obj.material.opacity : 1 });
+      },
+
       buildMapScene(floorNum) {
         if (typeof hideEnemyArt === 'function') hideEnemyArt();
         this.clearGroup(this.actorGroup);
-        this.monsterRoot = null;
+        this.monsterRoot = null; this.mapAnims = []; this.weather = null;
+        this.torchLight = null; this.torchFlame = null; this.torchGlow = null;
+        this.companionSprite = null; this.crackSprite = null;
         this.buildEnvironment(floorNum);
-        const routeLen = FLOORS[floorNum - 1].branches.top.nodes.length;
+        const f = FLOORS[floorNum - 1];
+        const routeLen = f.branches.top.nodes.length;
+        const fx = (state.mapFx && state.mapFx.floor === floorNum) ? state.mapFx : { nodes: {}, used: {} };
         const nodes = { start: new THREE.Vector3(-4.6, 0.2, 0), boss: new THREE.Vector3(4.6, 0.35, 0) };
         [['top', -2.5], ['mid', 0], ['bot', 2.5]].forEach(([k, z]) => {
           for (let i = 1; i <= routeLen; i++) {
@@ -1252,6 +1407,17 @@
           addBridge(prev, nodes.boss, col);
         });
 
+        const curStep = state.nodeState.startsWith('branch_') ? parseInt(state.nodeState.split('_')[1], 10) : 0;
+        const isCleared = (k, i) => state.selectedBranch === k && (state.nodeState === 'pre_boss' || state.nodeState === 'boss' || curStep > i);
+        const isCurrent = (k, i) => state.selectedBranch === k && curStep === i;
+        const gateTargets = new Set();
+        const gate = state.bossGate;
+        if (gate && !gate.done) {
+          if ((gate.type === 'key' || gate.type === 'torch') && gate.route) gateTargets.add(gate.route + gate.step);
+          else if (gate.type === 'crystals' && gate.placements) Object.entries(gate.placements).forEach(([r, st]) => { if (!(gate.collected || []).includes(r)) gateTargets.add(r + st); });
+          else if (gate.type === 'gatekeeper') gateTargets.add('boss');
+        }
+
         Object.entries(nodes).forEach(([k, pos]) => {
           const isBoss = k === 'boss';
           const c = k.startsWith('top') ? 0xef4444 : k.startsWith('mid') ? 0x3b82f6 : k.startsWith('bot') ? 0x22c55e : isBoss ? 0xe5b84b : 0x94a3b8;
@@ -1261,10 +1427,174 @@
           const rune = new THREE.Mesh(new THREE.TorusGeometry(isBoss ? 0.72 : 0.44, 0.045, 6, 24), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 }));
           rune.rotation.x = Math.PI / 2; rune.position.set(pos.x, pos.y + 0.17, pos.z); this.actorGroup.add(rune);
           if (isBoss) {
-            const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.8 }));
-            cr.position.set(pos.x, 1.35, pos.z); cr.userData.spin = true; this.actorGroup.add(cr);
+            const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.8 }));
+            cr.position.set(pos.x, 2.35, pos.z); cr.userData.spin = true; this.actorGroup.add(cr);
           }
         });
+
+        // 足跡：通った道に残る
+        const pathPts = [nodes.start];
+        if (state.selectedBranch && curStep > 0) for (let i = 1; i <= curStep; i++) pathPts.push(nodes[state.selectedBranch + i]);
+        else if (state.selectedBranch && (state.nodeState === 'pre_boss' || state.nodeState === 'boss')) { for (let i = 1; i <= routeLen; i++) pathPts.push(nodes[state.selectedBranch + i]); pathPts.push(nodes.boss); }
+        const footMat = new THREE.MeshBasicMaterial({ color: 0x0a0614, transparent: true, opacity: 0.55, depthWrite: false });
+        for (let sIdx = 0; sIdx + 1 < pathPts.length; sIdx++) {
+          const a = pathPts[sIdx], b = pathPts[sIdx + 1];
+          const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
+          for (let j = 0; j < 5; j++) {
+            const t = 0.14 + j * 0.18, side = (j % 2 ? 1 : -1) * 0.13;
+            const fp = new THREE.Mesh(new THREE.CircleGeometry(0.1, 10), footMat);
+            fp.rotation.x = -Math.PI / 2; fp.rotation.z = -Math.atan2(dz, dx);
+            fp.scale.set(1.5, 0.75, 1);
+            fp.position.set(a.x + dx * t - (dz / len) * side, 0.19, a.z + dz * t + (dx / len) * side);
+            fp.renderOrder = 1;
+            this.actorGroup.add(fp);
+          }
+        }
+
+        const dim = sp => { sp.material.opacity = 0.26; sp.material.color = new THREE.Color(0x8a8a8a); return sp; };
+        const badge = (main, sub, ring, x, y, z, sc = 0.36) => {
+          const sp = this.mapSprite(this.mapIconTex(main, sub, ring), sc, sc);
+          sp.position.set(x, y, z); sp.renderOrder = 4; this.actorGroup.add(sp); return sp;
+        };
+        const EVENT_ICON = { heal_1: '💚', heal_2: '💚', heal_full: '💚', treasure_1: '🎁', forge_choice: '⚒️', armory: '🛡️', merchant_camp: '⛺' };
+        const SPECIAL_ICON = { chest: ['🎁', '#facc15'], fountain: ['⛲', '#38bdf8'], warp: ['🚪', '#c084fc'], merchant: ['🧙', '#fbbf24'], nest: ['🥚', '#fda4af'] };
+
+        // STARTマスのモンスター
+        {
+          const sp = this.mapSprite(this.mapMonsterTex(f.start.monster), 0.95, 0.71);
+          sp.position.set(nodes.start.x, 0.72, nodes.start.z - 0.58); sp.renderOrder = 2;
+          if (state.nodeState !== 'start') dim(sp); else this.addMapAnim(sp, 'bob', 0, 0.05);
+          this.actorGroup.add(sp);
+          if (state.nodeState !== 'start') badge('✓', '', '#22c55e', nodes.start.x - 0.45, 1.15, nodes.start.z - 0.5, 0.34);
+        }
+        // ボス：大きな影＋姿
+        {
+          const bossId = f.boss === 'FINAL' ? state.resolvedFinalBoss : f.boss;
+          const shadow = this.mapSprite(this.mapMonsterTex(bossId), 3.7, 2.78, 0.52, 0x07070f);
+          shadow.position.set(nodes.boss.x + 0.35, 1.95, nodes.boss.z - 1.55); shadow.renderOrder = 0;
+          this.actorGroup.add(shadow); this.addMapAnim(shadow, 'sway', 0, 0.16);
+          [-0.34, 0.34].forEach(off => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff2244 }));
+            eye.position.set(nodes.boss.x + 0.35 + off, 2.3, nodes.boss.z - 0.95);
+            this.actorGroup.add(eye); this.addMapAnim(eye, 'pulse', off * 4, 0.25);
+          });
+          const sp = this.mapSprite(this.mapMonsterTex(bossId), 1.55, 1.16);
+          sp.position.set(nodes.boss.x, 0.95, nodes.boss.z); sp.renderOrder = 2;
+          this.actorGroup.add(sp); this.addMapAnim(sp, 'bob', 1.2, 0.06);
+          badge('👑', '', '#facc15', nodes.boss.x, 1.85, nodes.boss.z, 0.44);
+          if (gateTargets.has('boss')) { const x = badge('✖', '', '#ef4444', nodes.boss.x + 0.75, 1.5, nodes.boss.z, 0.5); this.addMapAnim(x, 'pulse', 0, 0.22); }
+          if (state.nodeState === 'pre_boss' || state.nodeState === 'boss') {
+            const cur = badge('▼', '', '#facc15', nodes.boss.x, 2.5, nodes.boss.z, 0.42);
+            this.addMapAnim(cur, 'bob', 0, 0.14);
+          }
+        }
+        // 各ルートのマス
+        ['top', 'mid', 'bot'].forEach((k, ki) => {
+          f.branches[k].nodes.forEach((node, idx) => {
+            const i = idx + 1, key = k + i, pos = nodes[key];
+            const cleared = isCleared(k, i), current = isCurrent(k, i);
+            const special = (fx.nodes || {})[key], specialUsed = !!(fx.used || {})[key];
+            let main = null;
+            if (special === 'trap' && !specialUsed) {
+              const crack = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15),
+                new THREE.MeshBasicMaterial({ map: this.mapCrackTex(), transparent: true, opacity: 0.92, depthWrite: false }));
+              crack.rotation.x = -Math.PI / 2; crack.position.set(pos.x, pos.y + 0.18, pos.z); crack.renderOrder = 1;
+              this.actorGroup.add(crack);
+              main = this.mapSprite(this.mapIconTex('🕳️', '', '#78716c'), 0.5, 0.5, 0.55);
+              main.position.set(pos.x, 0.62, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+            } else if (special && SPECIAL_ICON[special]) {
+              const [icon, ring] = SPECIAL_ICON[special];
+              const glowCol = special === 'fountain' ? 0x38bdf8 : special === 'warp' ? 0xa855f7 : 0xffc93c;
+              const glow = this.mapSprite(this.mapGlowTex(), 1.7, 1.7, specialUsed ? 0.1 : 0.5, glowCol);
+              glow.position.set(pos.x, 0.85, pos.z); glow.renderOrder = 1; this.actorGroup.add(glow);
+              if (!specialUsed) this.addMapAnim(glow, 'pulse', ki + i, 0.18);
+              if (special === 'fountain') {
+                const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 8, 28),
+                  new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.3 }));
+                ringM.rotation.x = Math.PI / 2; ringM.position.set(pos.x, pos.y + 0.2, pos.z);
+                this.actorGroup.add(ringM);
+              }
+              main = this.mapSprite(this.mapIconTex(icon, '', ring), 0.92, 0.92);
+              main.position.set(pos.x, 0.88, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              if (!specialUsed && !cleared) this.addMapAnim(main, special === 'nest' ? 'wobble' : 'bob', ki * 1.7 + i, special === 'nest' ? 0.16 : 0.09);
+            } else if (node.type === 'event') {
+              main = this.mapSprite(this.mapIconTex('？', EVENT_ICON[node.eventId] || '✨', '#c084fc'), 0.88, 0.88);
+              main.position.set(pos.x, 0.9, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              if (!cleared) this.addMapAnim(main, 'bob', ki * 1.3 + i * 0.9, 0.13);
+            } else if (MONSTERS[node.monster] && MONSTERS[node.monster].isRare) {
+              // レアは姿を見せない：金色の「？」だけ
+              main = this.mapSprite(this.mapIconTex('？', '✨', '#facc15'), 0.88, 0.88);
+              main.position.set(pos.x, 0.9, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              if (!cleared) this.addMapAnim(main, 'bob', ki + i, 0.13);
+            } else {
+              main = this.mapSprite(this.mapMonsterTex(node.monster), 0.92, 0.69);
+              main.position.set(pos.x, 0.68, pos.z); main.renderOrder = 2; this.actorGroup.add(main);
+              if (!cleared) this.addMapAnim(main, 'bob', ki * 2.1 + i * 1.1, current ? 0.09 : 0.05);
+              const bonus = node.doubleReward ? '✨' : node.dropType ? '🎁' : node.bonusGil ? '💰' : '';
+              if (bonus && !cleared) badge(bonus, '', '#facc15', pos.x + 0.46, 1.12, pos.z, 0.34);
+            }
+            if (main && (cleared || specialUsed)) dim(main);
+            if (cleared) badge('✓', '', '#22c55e', pos.x - 0.46, 1.12, pos.z, 0.34);
+            if (gateTargets.has(key)) { const x = badge('✖', '', '#ef4444', pos.x + 0.5, 1.45, pos.z, 0.52); this.addMapAnim(x, 'pulse', i, 0.24); }
+            if (state.nodeState === 'choose_branch' && i === 1) {
+              const q = badge('？', '', '#facc15', pos.x, 1.5, pos.z, 0.44);
+              this.addMapAnim(q, 'bob', ki * 1.4, 0.14);
+            }
+            if (current) {
+              const cur = badge('▼', '', '#facc15', pos.x, 1.62, pos.z, 0.42);
+              this.addMapAnim(cur, 'bob', 0, 0.15);
+              const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.05, 8, 32),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 1.4 }));
+              ringM.rotation.x = Math.PI / 2; ringM.position.set(pos.x, pos.y + 0.2, pos.z);
+              this.actorGroup.add(ringM); this.addMapAnim(ringM, 'pulse', 0, 0.14);
+            }
+            // NPC（ライバル）の姿
+            if (fx.npcNode === key && fx.npcId && NPC_TYPES[fx.npcId]) {
+              const npc = NPC_TYPES[fx.npcId];
+              const sp = this.mapSprite(this.mapIconTex(npc.icon, '', '#818cf8'), 0.72, 0.72);
+              sp.position.set(pos.x + 0.62, 0.78, pos.z + 0.42); sp.renderOrder = 3;
+              this.actorGroup.add(sp); this.addMapAnim(sp, 'bob', 2.4, 0.07);
+              if (!fx.npcTalked) { const b = badge('💬', '', '#818cf8', pos.x + 0.98, 1.32, pos.z + 0.42, 0.36); this.addMapAnim(b, 'bob', 0.6, 0.1); }
+            }
+          });
+        });
+
+        // 隠し通路：奥の壁のヒビ（タップで開く）
+        {
+          const cx = typeof fx.crackX === 'number' ? fx.crackX : -1.6;
+          if (fx.hiddenOpened) {
+            const glow = this.mapSprite(this.mapGlowTex(), 2.6, 2.6, 0.55, 0xffc93c);
+            glow.position.set(cx, 2.35, -5.7); glow.renderOrder = 1; this.actorGroup.add(glow);
+            this.crackSprite = this.mapSprite(this.mapIconTex('🚪', '🎁', '#facc15'), 1.45, 1.45);
+          } else {
+            this.crackSprite = this.mapSprite(this.mapCrackTex(), 1.7, 1.7, 0.95);
+            const spark = this.mapSprite(this.mapIconTex('✨', '', '#fde68a'), 0.34, 0.34, 0.85);
+            spark.position.set(cx + 0.85, 3.05, -5.55); spark.renderOrder = 3;
+            this.actorGroup.add(spark); this.addMapAnim(spark, 'blink', 0, 0.55);
+          }
+          this.crackSprite.position.set(cx, 2.35, -5.6); this.crackSprite.renderOrder = 2;
+          this.actorGroup.add(this.crackSprite);
+        }
+
+        // 天気・環境演出（階ごと）
+        {
+          const kinds = { 1: { color: 0xa3e635, size: 0.13, fall: 0.4, sway: 0.7 }, 2: { color: 0xe0f2fe, size: 0.11, fall: 0.55, sway: 0.35 },
+                          3: { color: 0x7dd3fc, size: 0.075, fall: 3.4, sway: 0.05 }, 4: { color: 0xff8c2e, size: 0.1, fall: -0.75, sway: 0.3 } };
+          const cfg = kinds[floorNum] || kinds[1];
+          const N = 220, posArr = new Float32Array(N * 3), vel = new Float32Array(N);
+          for (let i = 0; i < N; i++) {
+            posArr[i * 3] = (Math.random() - 0.5) * 15;
+            posArr[i * 3 + 1] = Math.random() * 6.5;
+            posArr[i * 3 + 2] = (Math.random() - 0.5) * 11;
+            vel[i] = 0.7 + Math.random() * 0.7;
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+          const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: cfg.color, size: cfg.size, transparent: true, opacity: 0.85, depthWrite: false }));
+          pts.renderOrder = 5;
+          this.actorGroup.add(pts);
+          this.weather = { points: pts, vel, cfg };
+        }
 
         this.pawns = [];
         for (let i = 0; i < state.playerCount; i++) {
@@ -1273,6 +1603,18 @@
           const h = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: PAWN_COLORS[i], emissiveIntensity: 0.3 })); h.position.y = 0.75;
           p.add(b, h); p.position.set(-4.6, 0.35, (i - (state.playerCount - 1) / 2) * 0.42);
           this.actorGroup.add(p); this.pawns.push(p);
+        }
+        // 松明の明かり（コマに追従）
+        this.torchLight = new THREE.PointLight(0xffa02e, 2.4, 7.5);
+        this.actorGroup.add(this.torchLight);
+        this.torchGlow = this.mapSprite(this.mapGlowTex(), 2.5, 2.5, 0.34, 0xffa02e);
+        this.torchGlow.renderOrder = 1; this.actorGroup.add(this.torchGlow);
+        this.torchFlame = this.mapSprite(this.mapIconTex('🔥', '', '#ff8c2e'), 0.44, 0.44);
+        this.torchFlame.renderOrder = 4; this.actorGroup.add(this.torchFlame);
+        // 仲間NPCのコマ
+        if (state.npc) {
+          this.companionSprite = this.mapSprite(this.mapIconTex(state.npc.icon, '', '#818cf8'), 0.58, 0.58);
+          this.companionSprite.renderOrder = 3; this.actorGroup.add(this.companionSprite);
         }
         this.updatePawnTarget();
       },
@@ -1491,6 +1833,33 @@
             p.position.y = 0.35 + Math.abs(Math.sin(elapsed * 3.5 + i)) * 0.16;
           });
           this.actorGroup.children.forEach(c => { if (c.userData.spin) c.rotation.y = elapsed * 1.5; });
+          (this.mapAnims || []).forEach(a => {
+            if (a.kind === 'bob') a.obj.position.y = a.baseY + Math.sin(elapsed * 2.6 + a.phase) * a.amp;
+            else if (a.kind === 'sway') a.obj.position.x = a.baseX + Math.sin(elapsed * 0.9 + a.phase) * a.amp;
+            else if (a.kind === 'pulse') { const sc = 1 + Math.sin(elapsed * 3.4 + a.phase) * a.amp; a.obj.scale.set(a.sx * sc, a.sy * sc, 1); }
+            else if (a.kind === 'wobble') { if (a.obj.material) a.obj.material.rotation = Math.sin(elapsed * 5 + a.phase) * a.amp; a.obj.position.y = a.baseY + Math.abs(Math.sin(elapsed * 5 + a.phase)) * 0.04; }
+            else if (a.kind === 'blink') { if (a.obj.material) a.obj.material.opacity = a.op * (0.35 + 0.65 * Math.abs(Math.sin(elapsed * 1.8 + a.phase))); }
+          });
+          if (this.weather) {
+            const attr = this.weather.points.geometry.getAttribute('position');
+            const arr = attr.array, cfg = this.weather.cfg;
+            for (let i = 0; i < this.weather.vel.length; i++) {
+              arr[i * 3 + 1] -= cfg.fall * this.weather.vel[i] * dt;
+              arr[i * 3] += Math.sin(elapsed * 1.6 + i) * cfg.sway * dt;
+              if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 6.5;
+              if (arr[i * 3 + 1] > 6.8) arr[i * 3 + 1] = 0.1;
+              if (arr[i * 3] > 8) arr[i * 3] = -8; else if (arr[i * 3] < -8) arr[i * 3] = 8;
+            }
+            attr.needsUpdate = true;
+          }
+          const px = this.pawns[0].position.x, pz = this.pawnTarget.z;
+          if (this.torchLight) {
+            this.torchLight.position.set(px, 1.5, pz);
+            this.torchLight.intensity = 2.25 + Math.sin(elapsed * 11) * 0.28 + Math.sin(elapsed * 23.7) * 0.16;
+          }
+          if (this.torchGlow) this.torchGlow.position.set(px, 0.95, pz);
+          if (this.torchFlame) this.torchFlame.position.set(px + 0.52, 1.22 + Math.sin(elapsed * 9) * 0.05, pz);
+          if (this.companionSprite) this.companionSprite.position.set(px - 0.78, 0.72 + Math.abs(Math.sin(elapsed * 3.5 + 0.8)) * 0.13, pz + 0.48);
         }
 
         if (this.monsterRoot) {
@@ -1560,7 +1929,7 @@
         players: [], gil: 100, exp: 0, level: 1, streak: 0,
         inventory: { potion: 1, hourglass: 1 },
         tabletUsedFloor: false,
-        discountActive: false, currentMission: null, guildMissions: [], questProgress: {}, kingQuest: null, npc: null, bossGate: null, itemUsedThisFloor: false, answeredThisFloor: [], floorAnnounced: 0,
+        discountActive: false, currentMission: null, guildMissions: [], questProgress: {}, kingQuest: null, npc: null, bossGate: null, mapFx: null, itemUsedThisFloor: false, answeredThisFloor: [], floorAnnounced: 0,
         riftTriggeredThisFloor: false,
         hiddenCompleted: { vault: false, altar: false, gamble: false },
         hiddenRun: null, battle: null,
@@ -1726,6 +2095,7 @@
       if (!state.relics) state.relics = [];
       if (!state.stats) state.stats = {};
       (state.players || []).forEach(pl => { if (!state.stats[pl.id]) state.stats[pl.id] = { correct: 0, weak: 0, damageTaken: 0, kills: 0, clutch: 0, coop: 0 }; });
+      if (!state.mapFx || state.mapFx.floor !== state.floor) setupMapFx();
       if (!state.playMode) state.playMode = 'coop';
       if (!state.duo) state.duo = { combo: 0, lastCorrectId: null, bond: 0 };
       if (state.duo.combo === undefined) state.duo.combo = 0;
@@ -1822,6 +2192,7 @@
       const pool = [...GUILD_MISSIONS].sort(() => Math.random() - 0.5);
       state.guildMissions = pool.slice(0, 3).map(m => ({ ...m, completed: false }));
       setupBossGate();
+      setupMapFx();
       state.kingQuest = null;
       state.guildAnnouncedFloor = 0;
       const deb = FLOOR_DEBUFFS[state.floor];
@@ -1880,7 +2251,6 @@
     function checkGateNode(step) {
       const g = state.bossGate;
       state._torchBattleNext = false; state.curseNextBattle = false;
-      if (PART_DEFS[monsterKey]) state.battle.parts = PART_DEFS[monsterKey].map(pt => ({ ...pt }));
       if (!g || g.done) return;
       const branch = state.selectedBranch;
       if (g.type === 'key' && branch === g.route && step === g.step) {
@@ -2049,17 +2419,197 @@
       saveState(); render();
     }
     function chooseBranch(k) { AudioEngine.se('ui'); state.selectedBranch = k; state.nodeState = 'branch_1'; saveState(); render(); }
+
+    // ===== マップ演出・仕掛けマス（宝箱/泉/ワープ/罠/商人/巣/NPC/隠し通路） =====
+    const MAP_SPECIAL_INFO = {
+      chest:    { icon: '🎁', name: '宝箱マス', btn: '🎁 宝箱を開ける！' },
+      fountain: { icon: '⛲', name: '回復の泉マス', btn: '⛲ 泉に近づく' },
+      warp:     { icon: '🚪', name: 'ワープ扉マス', btn: '🚪 扉に入る！' },
+      trap:     { icon: '🕳️', name: 'ひび割れた床', btn: '👣 そっと進む…' },
+      merchant: { icon: '🧙', name: '行商人マス', btn: '🧙 商人に話しかける' },
+      nest:     { icon: '🥚', name: 'モンスターの巣', btn: '🥚 卵に近づく…' }
+    };
+    function gateTargetKeySet() {
+      const set = new Set(), g = state.bossGate;
+      if (g && !g.done) {
+        if ((g.type === 'key' || g.type === 'torch') && g.route) set.add(g.route + g.step);
+        else if (g.type === 'crystals' && g.placements) Object.entries(g.placements).forEach(([r, st]) => { if (!(g.collected || []).includes(r)) set.add(r + st); });
+      }
+      return set;
+    }
+    function setupMapFx() {
+      if (!state.floor || state.floor < 1 || state.floor > 4) { state.mapFx = null; return; }
+      const f = FLOORS[state.floor - 1];
+      let seed = (Date.now() % 2147483646) + state.floor * 7919 + 13;
+      const rng = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      const gateKeys = gateTargetKeySet();
+      const pool = [];
+      ['top', 'mid', 'bot'].forEach(k => f.branches[k].nodes.forEach((node, idx) => {
+        const i = idx + 1, key = k + i;
+        if (gateKeys.has(key)) return;
+        if (node.type === 'battle' && MONSTERS[node.monster] && MONSTERS[node.monster].isRare) return;
+        const penalty = node.type === 'event' ? 2 : (node.bonusGil || node.dropType || node.doubleReward) ? 1 : 0;
+        pool.push({ key, k, i, node, penalty, r: rng() });
+      }));
+      pool.sort((a, b) => a.penalty - b.penalty || a.r - b.r);
+      const order = ['chest', 'fountain', 'warp', 'trap', 'merchant', 'nest'];
+      const count = Math.min(6, f.branches.top.nodes.length + 1);
+      const offset = ((state.floor - 1) * 3) % 6;
+      const assigned = {}, usedKeys = new Set();
+      for (let j = 0; j < count; j++) {
+        const type = order[(offset + j) % 6];
+        const total = f.branches.top.nodes.length;
+        let cand = pool.find(c => !usedKeys.has(c.key) && (type !== 'warp' || c.i < total));
+        if (!cand) cand = pool.find(c => !usedKeys.has(c.key));
+        if (!cand) break;
+        assigned[cand.key] = type; usedKeys.add(cand.key);
+      }
+      const npcPool = pool.filter(c => !usedKeys.has(c.key));
+      const npcCand = npcPool.find(c => c.i >= 2) || npcPool[0] || null;
+      const npcIds = Object.keys(NPC_TYPES);
+      let npcId = npcIds[Math.floor(rng() * npcIds.length)];
+      if (state.npc && state.npc.id === npcId) npcId = npcIds[(npcIds.indexOf(npcId) + 1) % npcIds.length];
+      state.mapFx = {
+        floor: state.floor, nodes: assigned, used: {},
+        npcNode: npcCand ? npcCand.key : null, npcId, npcTalked: false,
+        crackX: -2.6 + rng() * 5.2, hiddenOpened: false
+      };
+    }
+    function mapSpecialAt(branch, step) {
+      const fx = state.mapFx;
+      if (!fx || fx.floor !== state.floor) return null;
+      const key = branch + step;
+      return fx.nodes[key] && !fx.used[key] ? fx.nodes[key] : null;
+    }
+    function mapFxSyncSe(name) { AudioEngine.se(name); if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'se', name }); }
+    function triggerMapSpecial(type, step) {
+      const f = getCurrentFloorData(), key = state.selectedBranch + step;
+      const node = f.branches[state.selectedBranch].nodes[step - 1];
+      state.mapFx.used[key] = true;
+      if (type === 'chest') {
+        if (Math.random() < 0.2) {
+          startBattle('mimic', { nodeLabel: `${f.num}F 🎁 宝箱…と思ったらミミック！`, bonusGil: 100 });
+          mapFxSyncSe('encounter');
+          showCutscene('boss', '🎁💥 ミミックだ！', '宝箱が牙をむいて襲いかかってきた！', '🧰', 'mimic');
+        } else if (Math.random() < 0.5) {
+          const got = NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)];
+          addItem(got); advanceAfterNode(); mapFxSyncSe('victory');
+          showItemGetModal('🎁 宝箱を開けた！', '中からアイテムが出てきた！', got);
+        } else {
+          const gil = 150 + Math.floor(Math.random() * 200);
+          state.gil += gil; advanceAfterNode(); mapFxSyncSe('coin');
+          showCutscene('item', '🎁 宝箱を開けた！', `💰 ${gil}G を手に入れた！`, '🎁', null);
+        }
+      } else if (type === 'fountain') {
+        if (Math.random() < 0.25) {
+          state.players.forEach(p => { if (p.hp > 1) p.hp -= 1; p.fatigued = true; });
+          advanceAfterNode(); mapFxSyncSe('wrong');
+          showCutscene('boss', '☠️ 毒の泉だった！', '全員HP-1＆疲労状態に…', '☠️', null);
+        } else {
+          state.players.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + 2); p.fatigued = false; });
+          advanceAfterNode(); mapFxSyncSe('splash');
+          showCutscene('item', '⛲ 回復の泉', '青く光る泉で全員HP+2＆疲労解除！', '⛲', null);
+        }
+      } else if (type === 'warp') {
+        const total = f.branches[state.selectedBranch].nodes.length;
+        mapFxSyncSe('warp');
+        if (Math.random() < 0.75) {
+          const target = step + 2;
+          state.nodeState = target <= total ? `branch_${target}` : 'pre_boss';
+          showCutscene('skill', '🚪 ワープ扉！', target <= total ? `${target}マス目まで一気に進んだ！` : 'ボスの前までワープした！', '🚪', null);
+        } else {
+          const target = Math.max(1, step - 1);
+          state.nodeState = `branch_${target}`;
+          showCutscene('boss', '🚪 逆ワープ…', `${target}マス目まで戻されてしまった！`, '🌀', null);
+        }
+        saveState(); syncBgm(); render();
+      } else if (type === 'trap') {
+        if (Math.random() < 0.5) {
+          state.players.forEach(p => { if (p.hp > 1) p.hp -= 1; });
+          advanceAfterNode(); mapFxSyncSe('explosion');
+          showCutscene('boss', '🕳️ 落とし穴だ！', '床が崩れて全員HP-1…', '🕳️', null);
+        } else {
+          state.players.forEach(p => { p.fatigued = true; });
+          advanceAfterNode(); mapFxSyncSe('wrong');
+          showCutscene('boss', '🕳️ 罠にかかった！', '全員が疲労状態（1回休み）になった…', '🪤', null);
+        }
+      } else if (type === 'merchant') {
+        state.discountActive = true;
+        saveState(); render(); openMerchantModal();
+      } else if (type === 'nest') {
+        const foe = node.type === 'battle' && !MONSTERS[node.monster].isRare ? node.monster
+          : { 1: 'slime', 2: 'sandworm', 3: 'flame', 4: 'archdemon' }[state.floor];
+        startBattle(foe, { nodeLabel: `${f.num}F 🥚 モンスターの巣`, bonusGil: 120, bonusExp: 1 });
+        mapFxSyncSe('hatch');
+        showCutscene('boss', '🥚💥 孵化した！', `${MONSTERS[foe].name} が卵から飛び出してきた！`, '🐣', foe);
+      }
+      saveState();
+    }
+    function openMerchantModal() {
+      const rows = Object.values(ITEMS).filter(i => i.shop).map(it => {
+        const pr = getShopPrice(it), ok = state.gil >= pr;
+        return `<div class="flex items-center justify-between gap-2 bg-white/70 border border-amber-600/50 rounded-xl px-2.5 py-2 text-left">
+          <div class="min-w-0"><div class="font-black text-xs">${it.icon} ${it.name} <span class="text-slate-500">(所持:${invCount(it.id)})</span></div>
+          <div class="text-[11px] font-bold text-[#5c4024]">${it.desc}</div></div>
+          <button onclick="buyMerchantItem('${it.id}')" ${ok ? '' : 'disabled'} class="${ok ? 'gold-btn' : 'bg-slate-400 text-slate-700 font-bold'} px-3 py-1.5 rounded-lg text-xs shrink-0">${pr}G</button></div>`;
+      }).join('');
+      openModal(`<div class="parchment rounded-2xl p-5 text-center space-y-3">
+        <div class="text-4xl">🧙</div><h3 class="text-lg font-black">行商人が立っている！</h3>
+        <p class="text-xs font-bold text-[#4a3219]">「この階層だけ全品50G割引だよ！」　所持金：💰 ${state.gil}G</p>
+        <div class="space-y-1.5 max-h-[46vh] overflow-y-auto">${rows}</div>
+        <button onclick="closeMerchantNode()" class="gold-btn w-full py-3 rounded-xl text-sm">👣 買い物を終えて先へ進む</button></div>`);
+    }
+    function buyMerchantItem(id) { buyShopItem(id); openMerchantModal(); }
+    function closeMerchantNode() { closeModal(); advanceAfterNode(); }
+    function talkToMapNpc() {
+      const fx = state.mapFx; if (!fx || fx.npcTalked || !NPC_TYPES[fx.npcId]) return;
+      fx.npcTalked = true;
+      const npc = NPC_TYPES[fx.npcId];
+      const roll = Math.random(); let gift = '';
+      if (roll < 0.4) { state.players.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + 1); }); gift = '全員HP+1回復してくれた！'; }
+      else if (roll < 0.75) { state.gil += 100; gift = '💰 100G をくれた！'; }
+      else { const got = NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)]; addItem(got); gift = `${ITEMS[got].icon}${ITEMS[got].name} をくれた！`; }
+      mapFxSyncSe('quest');
+      const lines = {
+        merchant: '「おっと、冒険者さん！ボスの影が濃くなってきたら要注意だよ」',
+        bard: '「♪ 迷宮の歌を聞いていきなよ。きっと力になるさ」',
+        wizard: '「壁のヒビには気をつけなさい…いや、むしろ調べなさい」'
+      };
+      openModal(`<div class="parchment rounded-2xl p-5 text-center space-y-3">
+        <div class="text-4xl">${npc.icon}</div><h3 class="text-lg font-black">${npc.name}</h3>
+        <p class="text-sm font-bold text-[#4a3219]">${lines[npc.id] || '「気をつけて進みなさい」'}</p>
+        <p class="text-xs font-black text-emerald-800">🎁 ${gift}</p>
+        <button onclick="closeModal()" class="gold-btn w-full py-3 rounded-xl text-sm">ありがとう！</button></div>`);
+      saveState(); render();
+    }
+    function openHiddenPassage() {
+      ensureStateDefaults();
+      const fx = state.mapFx;
+      if (state.screen !== 'game' || state.battle || !fx) return;
+      if (fx.hiddenOpened) { showToast('🚪 隠し部屋はもう開いている', 'info'); return; }
+      fx.hiddenOpened = true;
+      const got = Math.random() < 0.3
+        ? RARE_DROP_POOL[Math.floor(Math.random() * RARE_DROP_POOL.length)]
+        : NORMAL_DROP_POOL[Math.floor(Math.random() * NORMAL_DROP_POOL.length)];
+      addItem(got); state.gil += 150;
+      mapFxSyncSe('warp');
+      showCutscene('hidden', '🚪 隠し通路発見！', `壁の向こうに隠し部屋！${ITEMS[got].icon}${ITEMS[got].name}＋💰150G を手に入れた！`, '🚪', null);
+      saveState(); render();
+    }
+
     function enterBranchNode(step) {
       const f = getCurrentFloorData(), node = f.branches[state.selectedBranch].nodes[step - 1];
       checkGateNode(step);
-      if (node.type === 'battle' && step > 1 && Math.random() < 0.22) {
+      const special = mapSpecialAt(state.selectedBranch, step);
+      if (special) {
+        triggerMapSpecial(special, step);
+      } else if (node.type === 'battle' && step > 1 && Math.random() < 0.22) {
         triggerRandomEvent(node);
       } else if (node.type === 'battle') {
         let monsterId = node.monster;
         const isLastNode = step === f.branches[state.selectedBranch].nodes.length;
         if (!MONSTERS[monsterId].isRare && state.rareSeenFloor !== state.floor && (isLastNode || Math.random() < 0.35)) {
-          monsterId = state.floor >= 3 ? 'platking' : 'goldslime';
-          showToast('✨ レアモンスターが現れた！逃げる前に倒せ！', 'gold');
+          monsterId = state.floor >= 3 ? 'platking' : 'goldslime'; // 予告なし：戦闘開始の突如出現演出で知らせる
         }
         if (MONSTERS[monsterId].isRare) state.rareSeenFloor = state.floor;
         startBattle(monsterId, { nodeLabel: `${f.num}F ${node.name}`, bonusGil: node.bonusGil || 0, bonusExp: node.bonusExp || 0, doubleReward: !!node.doubleReward, dropType: node.dropType || null });
@@ -2256,10 +2806,11 @@
         npcJoin: opts.npcJoin || null, gatekeeper: !!opts.gatekeeper, torchNode: !!state._torchBattleNext, npcTimeBonus: 0, cheerLeft: 2, shibari: null
       };
       state._torchBattleNext = false;
-      AudioEngine.se('encounter', t.isBoss ? 'boss' : t.isRare ? 'rare' : 'normal');
+      if (PART_DEFS[monsterKey]) state.battle.parts = PART_DEFS[monsterKey].map(pt => ({ ...pt }));
+      if (!t.isRare) AudioEngine.se('encounter', t.isBoss ? 'boss' : 'normal');
       saveState(); syncBgm(); render();
       if (t.isBoss) showCutscene('boss', '👑 ボス登場！', t.name, null, monsterKey);
-      else if (t.isRare) showCutscene('rare', '✨ レアモンスター！', `${t.name} が現れた！逃げる前に倒せ！`, null, monsterKey);
+      else if (t.isRare) showCutscene('rare', '✨ レアモンスター出現！', `${t.name} が突如現れた！逃げる前に倒せ！`, null, monsterKey);
     }
 
     function getAllQuests() { return [...DEFAULT_QUIZZES, ...(state.customQuests || [])]; }
@@ -4425,10 +4976,15 @@
         const ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 190;
         return `<span class="defeat-spark" style="--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist}px;background:${colors[Math.floor(Math.random() * colors.length)]}"></span>`;
       }).join('');
+      if (kind === 'rare') {
+        AudioEngine.se('rareSurprise'); // ゲスト側もカットシーン受信時にここで鳴る
+      }
       ov.innerHTML = `
-        <div class="defeat-flash"></div>
+        <div class="${kind === 'rare' ? 'rare-flash' : 'defeat-flash'}"></div>
+        ${kind === 'rare' ? '<div class="rare-rays"></div>' : ''}
         <div class="relative">
-          ${monsterId ? `<img data-defeat-art="${monsterId}" class="${kind === 'defeat' ? 'defeat-art' : 'appear-art'} rounded-2xl" style="width:72vw;max-width:340px;aspect-ratio:4/3;object-fit:cover;border:3px solid #1e1b2e;box-shadow:0 0 60px rgba(255,140,46,.75)" />` : `<div class="cutscene-icon">${icon || '✨'}</div>`}
+          ${kind === 'rare' ? '<div class="rare-bang">！？</div>' : ''}
+          ${monsterId ? `<img data-defeat-art="${monsterId}" class="${kind === 'defeat' ? 'defeat-art' : kind === 'rare' ? 'rare-art' : 'appear-art'} rounded-2xl" style="width:72vw;max-width:340px;aspect-ratio:4/3;object-fit:cover;border:3px solid ${kind === 'rare' ? '#facc15' : '#1e1b2e'};box-shadow:0 0 60px rgba(255,140,46,.75)" />` : `<div class="cutscene-icon">${icon || '✨'}</div>`}
           ${kind === 'defeat' ? '<div class="defeat-slash"></div><div class="defeat-slash" style="animation-delay:.16s"></div>' : '<div class="cutscene-ring"></div>'}
           ${sparks}
         </div>
@@ -5353,7 +5909,7 @@
     }
 
     // ===== ルール説明アニメ =====
-    const RULES_SCENES = [{"t": "冒険の目的", "art": "abyss", "h": "みんなで協力して<b>4つの階層</b>を進み、各階の<b>ボス</b>を倒そう！<br>階が進むほどボスまでの道のりは長くなります（1Fは2マス→4Fは5マス）。<br>最深部の魔王を倒せば<b>完全制覇</b>🏆<br>全員のHPが0になるとゲームオーバー。回復やアイテムで助け合おう。"}, {"t": "準備・同期・難易度", "icon": "📱", "h": "人数は<b>2〜4人</b>。名前を入れて、<b>難易度</b>を選んでスタート！<br>⚙️ ふつう／ハード（敵が強い・報酬多め）／ショート（2階層でクリア）<br><br>📱 進行役が「🏠 部屋を作る」と<b>6桁コード</b>が出ます。参加者は同じページでコード入室。全員の画面が同期し、誰が操作しても全員に反映されます。"}, {"t": "迷宮の進み方", "icon": "🗺️", "h": "各階のはじめに<b>3つのルート</b>から1つ選んで進みます。<br>🔴 上：敵は強いが報酬2倍＆レア<br>🔵 中：バランス型<br>🟢 下：回復マスありで安全<br><br>途中でピンチになったら、<b>1階に1回だけ隣ルートへ乗り換え</b>できます。マスの先には敵・イベント、そして<b>ボス戦</b>！"}, {"t": "戦闘スタート！", "art": "goblin", "h": "敵が現れたら<b>「試練カードを引く」</b>！<br>問題には<b>属性</b>（感覚・記憶・瞬発・論理・雑学・協力）と、<b>何人で答えるか</b>が書かれています。<br><br>敵の<b>弱点属性</b>で正解するとダメージ+1！<br>回答者を選んで「問題オープン」で制限時間がスタートします。"}, {"t": "答え方① 選択・記述・音声", "icon": "💡", "h": "<b>選択式</b>はA〜Dボタンをタップした瞬間に判定！<br><b>記述式</b>は文字入力して「🤖 AI判定」。「🎤 音声」で声でも答えられます。AIで判定できない時はみんなで相談して決めてね。<br><br>⏰ <b>時間切れになると回答はロック</b>されます。「👁️ 正解を見る」ボタンで正解を確認してから次へ進みます。"}, {"t": "答え方② 協力問題とボード", "icon": "🤝", "h": "<b>協力問題</b>は体を動かすミッション系。あいこじゃんけん、ティッシュキャッチボールなど、みんなで挑戦して<b>プレイヤー同士で成功か判断</b>します。<br>⏰ 時間が終わると<b>終了音</b>が鳴るので、実演を止めて判定してね。<br><br>考えを整理したい時は左下の「📝 ボード」。参加者ごとにタブが分かれたスマホホワイトボードです。"}, {"t": "ミニゲーム問題 🎮", "icon": "🎮", "h": "1人用問題の約2割で、画面を操作する<b>ミニゲーム</b>が出ます！<br>🌀迷路 🧱ブロック積み 🎯タイミング 👊連打 🃏神経衰弱 🎨色タッチ ✏️なぞり 🧩スライド 🎣釣り 🏹弓矢 🧺キャッチ 🔢数字タッチ 🔍間違い探し 🐍スネーク 🧱ブロック崩し 🎲サイコロ ✊ジャンケン<br>🎵 リズム天国風も！リズムタップ・コール＆レスポンス・カラテ家・合唱<br>👀 3Dを10秒観察する<b>観察クイズ</b>、音を聞く<b>サウンドクイズ</b>もあります。"}, {"t": "ダメージ・反撃・疲労", "icon": "💥", "h": "正解すると敵にダメージ！<br><b>1人＝1 ／ 2〜3人＝2 ／ 全員＝3</b>（弱点なら+1）。<br>不正解・時間切れは敵の<b>反撃</b>で回答者がダメージを受けます。<br><br>答えた人は次のターン<b>「疲労中」</b>で休憩（全員協力は疲労なし）。どうしても出たい時は<b>「出陣の誓い」</b>で疲労を無視できますが、階ごとに回数制限があります。"}, {"t": "成長・スキル・MP必殺技", "icon": "🔮", "h": "敵を倒すと<b>ギル</b>と<b>EXP</b>を獲得！レベルアップ（最大Lv.7）では全員が<b>スキルを1つ習得</b>。戦士・賢者・僧侶など<b>14種</b>から選べます。<br><br>職業を得たら、正解で<b>MPゲージ</b>が溜まります（弱点正解で多め）。満タンで<b>職業ごとの必殺技</b>が使えます！大ダメージ・全体回復・時間延長など様々。"}, {"t": "オーバードライブ", "icon": "🔥", "h": "正解や弱点ヒットで、パーティ共有の<b>オーバードライブゲージ</b>も溜まります。<br><br>満タンになると<b>合体必殺技</b>！全員参加のボーナス試練に成功すれば、敵に<b>大ダメージ＋全員HP回復</b>。<br>MP必殺技と合わせて、ここぞの場面で使おう。"}, {"t": "アイテム・合成・遺物", "icon": "🎒", "h": "ショップで回復ポーションや身代わり人形などを買えます。次元の鍵で<b>隠しダンジョン</b>にも挑戦可能！<br><br>🧪 <b>アイテム合成</b>：バッグで材料を組み合わせて上位アイテムに（ポーション×2→エリクサー等）。<br>🔮 <b>遺物</b>：道中で拾う永続パッシブ。その冒険中ずっと効果が続き、戦術が変わります。"}, {"t": "階層のイベント", "icon": "🌑", "h": "階層ごとに<b>マイナス影響</b>があります（1F霧で敵の弱点が見えない、2F制限時間-3秒、3F選択肢シャッフル、4F反撃+1）。BGMも階層で変わります🎵<br><br>✨ <b>レアモンスター</b>は各階で最低1回出現。逃げる前に倒せば大金！<br>🎲 ランダムイベントや<b>2択イベント</b>（怪しい泉・闇商人の福袋・近道）も発生。<br>👥 <b>NPC仲間</b>が救出／腕試しイベントで加入し、必殺技で支援してくれます。"}, {"t": "ギルドミッションとボス到達", "icon": "📋", "h": "各階のはじめに<b>ギルドミッション3件</b>が全員に告知されます。報酬は事前に表示され、進捗は「あと○回でクリア」と分かります。達成した瞬間に<b>報酬が自動で</b>入ります🎁<br>報酬のためにあえて不利な選択をする駆け引きも楽しみの一つ。<br><br>🚪 2Fからは<b>ボス到達条件</b>も。鍵集め・結晶集め・門番撃破・松明など、条件を満たさないとボスの扉は開きません。"}, {"t": "ボス戦のギミック", "art": "hydra", "h": "ボスはHP半分以下で<b>怒りモード</b>🔥 反撃+1・制限時間-5秒。<br>💀 <b>必殺技の予告</b>が出たターンは制限時間が半分＆反撃+1！<br><br>🐉 ヒュドラの首やワイバーンの翼など<b>部位破壊</b>も。部位の弱点を突いて壊すと敵が弱体化します。<br>🛡️ 最終ボスはHP半分で<b>バリア展開</b>→30秒ラッシュ問題でバリアを割ろう！"}, {"t": "2人プレイの楽しみ", "icon": "💞", "h": "2人ならではの要素も満載！<br>🤝 <b>相棒コンボ</b>：交互に正解を続けるとボーナス<br>🎭 <b>役割分担</b>：攻撃担当と支援担当（応援で+10秒）<br>💞 <b>絆ゲージ</b>：満タンで絆の必殺技<br>🎲 <b>縛りお題</b>：逆手・無言などで正解するとボーナス<br>⚔️ <b>対戦モード</b>：スコア競走＋妨害カードで勝負！<br>2人専用の協力問題も出ます。"}, {"t": "ファイブボンバー 💣", "icon": "💣", "h": "時々出る<b>協力問題</b>！「赤い食べ物を5つ」のように、お題に合う答えを<b>順番に1つずつ</b>答えていきます（文字入力・音声OK）。<br><br>⏱️ 全体で<b>90秒</b>、<b>パスは全体で1回だけ</b>。<br>間違い・重複・時間切れで<b>爆発</b>💥して失敗…<br>5つ揃えば成功！<b>追加ダメージ</b>（パスなし+2／パスあり+1）が入ります。"}, {"t": "魔力の圧迫 🌑", "icon": "🌑", "h": "問題を考えている時間が<b>1分経つごと</b>に、<b>魔力の圧迫</b>が発動します！<br><br>🌑 <b>敵がHP1回復</b>（最大HPまで）<br>🌑 <b>全員のMPが10減少</b><br><br>制限時間のない問題でも発動するので、考えすぎ注意！画面の「あと○秒で魔力の圧迫！」表示を見て、テンポよく答えよう。"}, {"t": "表彰と最終決戦！", "art": "treant", "h": "クリア時・全滅時には<b>MVP＆称号アワード</b>🏆<br>弱点スナイパー、不屈の盾、ギリギリの魔術師、トドメ請負人…みんなが表彰されます。<br><br>弱点を突いて、疲労を管理して、アイテムを温存しすぎず使って、みんなで協力して完全制覇を勝ち取ろう！<br>それでは、冒険スタート！⚔️"}];
+    const RULES_SCENES = [{"t": "冒険の目的", "art": "abyss", "h": "みんなで協力して<b>4つの階層</b>を進み、各階の<b>ボス</b>を倒そう！<br>階が進むほどボスまでの道のりは長くなります（1Fは2マス→4Fは5マス）。<br>最深部の魔王を倒せば<b>完全制覇</b>🏆<br>全員のHPが0になるとゲームオーバー。回復やアイテムで助け合おう。"}, {"t": "準備・同期・難易度", "icon": "📱", "h": "人数は<b>2〜4人</b>。名前を入れて、<b>難易度</b>を選んでスタート！<br>⚙️ ふつう／ハード（敵が強い・報酬多め）／ショート（2階層でクリア）<br><br>📱 進行役が「🏠 部屋を作る」と<b>6桁コード</b>が出ます。参加者は同じページでコード入室。全員の画面が同期し、誰が操作しても全員に反映されます。"}, {"t": "迷宮の進み方", "icon": "🗺️", "h": "各階のはじめに<b>3つのルート</b>から1つ選んで進みます。<br>🔴 上：敵は強いが報酬2倍＆レア<br>🔵 中：バランス型<br>🟢 下：回復マスありで安全<br><br>途中でピンチになったら、<b>1階に1回だけ隣ルートへ乗り換え</b>できます。マスの先には敵・イベント、そして<b>ボス戦</b>！"}, {"t": "戦闘スタート！", "art": "goblin", "h": "敵が現れたら<b>「試練カードを引く」</b>！<br>問題には<b>属性</b>（感覚・記憶・瞬発・論理・雑学・協力）と、<b>何人で答えるか</b>が書かれています。<br><br>敵の<b>弱点属性</b>で正解するとダメージ+1！<br>回答者を選んで「問題オープン」で制限時間がスタートします。"}, {"t": "答え方① 選択・記述・音声", "icon": "💡", "h": "<b>選択式</b>はA〜Dボタンをタップした瞬間に判定！<br><b>記述式</b>は文字入力して「🤖 AI判定」。「🎤 音声」で声でも答えられます。AIで判定できない時はみんなで相談して決めてね。<br><br>⏰ <b>時間切れになると回答はロック</b>されます。「👁️ 正解を見る」ボタンで正解を確認してから次へ進みます。"}, {"t": "答え方② 協力問題とボード", "icon": "🤝", "h": "<b>協力問題</b>は体を動かすミッション系。あいこじゃんけん、ティッシュキャッチボールなど、みんなで挑戦して<b>プレイヤー同士で成功か判断</b>します。<br>⏰ 時間が終わると<b>終了音</b>が鳴るので、実演を止めて判定してね。<br><br>考えを整理したい時は左下の「📝 ボード」。参加者ごとにタブが分かれたスマホホワイトボードです。"}, {"t": "ミニゲーム問題 🎮", "icon": "🎮", "h": "1人用問題の約2割で、画面を操作する<b>ミニゲーム</b>が出ます！<br>🌀迷路 🧱ブロック積み 🎯タイミング 👊連打 🃏神経衰弱 🎨色タッチ ✏️なぞり 🧩スライド 🎣釣り 🏹弓矢 🧺キャッチ 🔢数字タッチ 🔍間違い探し 🐍スネーク 🧱ブロック崩し 🎲サイコロ ✊ジャンケン<br>🎵 リズム天国風も！リズムタップ・コール＆レスポンス・カラテ家・合唱<br>👀 3Dを10秒観察する<b>観察クイズ</b>、音を聞く<b>サウンドクイズ</b>もあります。"}, {"t": "ダメージ・反撃・疲労", "icon": "💥", "h": "正解すると敵にダメージ！<br><b>1人＝1 ／ 2〜3人＝2 ／ 全員＝3</b>（弱点なら+1）。<br>不正解・時間切れは敵の<b>反撃</b>で回答者がダメージを受けます。<br><br>答えた人は次のターン<b>「疲労中」</b>で休憩（全員協力は疲労なし）。どうしても出たい時は<b>「出陣の誓い」</b>で疲労を無視できますが、階ごとに回数制限があります。"}, {"t": "成長・スキル・MP必殺技", "icon": "🔮", "h": "敵を倒すと<b>ギル</b>と<b>EXP</b>を獲得！レベルアップ（最大Lv.7）では全員が<b>スキルを1つ習得</b>。戦士・賢者・僧侶など<b>14種</b>から選べます。<br><br>職業を得たら、正解で<b>MPゲージ</b>が溜まります（弱点正解で多め）。満タンで<b>職業ごとの必殺技</b>が使えます！大ダメージ・全体回復・時間延長など様々。"}, {"t": "オーバードライブ", "icon": "🔥", "h": "正解や弱点ヒットで、パーティ共有の<b>オーバードライブゲージ</b>も溜まります。<br><br>満タンになると<b>合体必殺技</b>！全員参加のボーナス試練に成功すれば、敵に<b>大ダメージ＋全員HP回復</b>。<br>MP必殺技と合わせて、ここぞの場面で使おう。"}, {"t": "アイテム・合成・遺物", "icon": "🎒", "h": "ショップで回復ポーションや身代わり人形などを買えます。次元の鍵で<b>隠しダンジョン</b>にも挑戦可能！<br><br>🧪 <b>アイテム合成</b>：バッグで材料を組み合わせて上位アイテムに（ポーション×2→エリクサー等）。<br>🔮 <b>遺物</b>：道中で拾う永続パッシブ。その冒険中ずっと効果が続き、戦術が変わります。"}, {"t": "階層のイベント", "icon": "🌑", "h": "階層ごとに<b>マイナス影響</b>があります（1F霧で敵の弱点が見えない、2F制限時間-3秒、3F選択肢シャッフル、4F反撃+1）。BGMも階層で変わります🎵<br><br>✨ <b>レアモンスター</b>は各階で最低1回出現。逃げる前に倒せば大金！<br>🎲 ランダムイベントや<b>2択イベント</b>（怪しい泉・闇商人の福袋・近道）も発生。<br>👥 <b>NPC仲間</b>が救出／腕試しイベントで加入し、必殺技で支援してくれます。"}, {"t": "ギルドミッションとボス到達", "icon": "📋", "h": "各階のはじめに<b>ギルドミッション3件</b>が全員に告知されます。報酬は事前に表示され、進捗は「あと○回でクリア」と分かります。達成した瞬間に<b>報酬が自動で</b>入ります🎁<br>報酬のためにあえて不利な選択をする駆け引きも楽しみの一つ。<br><br>🚪 2Fからは<b>ボス到達条件</b>も。鍵集め・結晶集め・門番撃破・松明など、条件を満たさないとボスの扉は開きません。"}, {"t": "ボス戦のギミック", "art": "hydra", "h": "ボスはHP半分以下で<b>怒りモード</b>🔥 反撃+1・制限時間-5秒。<br>💀 <b>必殺技の予告</b>が出たターンは制限時間が半分＆反撃+1！<br><br>🐉 ヒュドラの首やワイバーンの翼など<b>部位破壊</b>も。部位の弱点を突いて壊すと敵が弱体化します。<br>🛡️ 最終ボスはHP半分で<b>バリア展開</b>→30秒ラッシュ問題でバリアを割ろう！"}, {"t": "2人プレイの楽しみ", "icon": "💞", "h": "2人ならではの要素も満載！<br>🤝 <b>相棒コンボ</b>：交互に正解を続けるとボーナス<br>🎭 <b>役割分担</b>：攻撃担当と支援担当（応援で+10秒）<br>💞 <b>絆ゲージ</b>：満タンで絆の必殺技<br>🎲 <b>縛りお題</b>：逆手・無言などで正解するとボーナス<br>⚔️ <b>対戦モード</b>：スコア競走＋妨害カードで勝負！<br>2人専用の協力問題も出ます。"}, {"t": "ファイブボンバー 💣", "icon": "💣", "h": "時々出る<b>協力問題</b>！「赤い食べ物を5つ」のように、お題に合う答えを<b>順番に1つずつ</b>答えていきます（文字入力・音声OK）。<br><br>⏱️ 全体で<b>90秒</b>、<b>パスは全体で1回だけ</b>。<br>間違い・重複・時間切れで<b>爆発</b>💥して失敗…<br>5つ揃えば成功！<b>追加ダメージ</b>（パスなし+2／パスあり+1）が入ります。"}, {"t": "魔力の圧迫 🌑", "icon": "🌑", "h": "問題を考えている時間が<b>1分経つごと</b>に、<b>魔力の圧迫</b>が発動します！<br><br>🌑 <b>敵がHP1回復</b>（最大HPまで）<br>🌑 <b>全員のMPが10減少</b><br><br>制限時間のない問題でも発動するので、考えすぎ注意！画面の「あと○秒で魔力の圧迫！」表示を見て、テンポよく答えよう。"}, {"t": "マップの仕掛け 🗺️", "icon": "🗺️", "h": "3Dマップのマスの上には<b>敵の姿</b>が立っています。倒したマスは薄くなって✓が付きます。<br>❓は<b>イベント</b>、✖は<b>ミッションの目的地</b>、▼が現在地です。<br><br>🎁<b>宝箱</b>（たまにミミック！）⛲<b>回復の泉</b>（たまに毒！）🚪<b>ワープ扉</b> 🕳️<b>罠</b>（床のヒビに注意）🧙<b>行商人</b>（その場で買い物）🥚<b>モンスターの巣</b>（孵化して戦闘）<br><br>✨ <b>レアモンスターはマップに姿を見せず、突如出現</b>します！<br>🧱 奥の壁の<b>ヒビをタップ</b>すると隠し部屋が開くかも…？<br>ボスに近づくほど画面が暗くなり、松明の周りだけ明るくなります🔥"}, {"t": "表彰と最終決戦！", "art": "treant", "h": "クリア時・全滅時には<b>MVP＆称号アワード</b>🏆<br>弱点スナイパー、不屈の盾、ギリギリの魔術師、トドメ請負人…みんなが表彰されます。<br><br>弱点を突いて、疲労を管理して、アイテムを温存しすぎず使って、みんなで協力して完全制覇を勝ち取ろう！<br>それでは、冒険スタート！⚔️"}];
     let rulesIdx = 0;
     function openRules() {
       let ov = document.getElementById('rules-overlay');
@@ -5399,14 +5955,26 @@
       const relicHtml = (state.relics || []).length ? `<div class="rounded-xl p-2.5 bg-purple-950/70 border border-purple-400/50 text-xs font-bold text-purple-100">🔮 遺物：${state.relics.map(id => `${RELICS[id].icon}${RELICS[id].name}`).join(' ／ ')}</div>` : '';
       const npcHtml = state.npc ? `<div class="rounded-xl p-2.5 bg-indigo-950/70 border border-indigo-400/50 text-xs font-bold text-indigo-100">${state.npc.icon} 仲間：${state.npc.name}（必殺技『${state.npc.skillName}』：${state.npc.desc}）</div>` : '';
       const debHtml = deb ? `<div class="text-[11px] font-black text-purple-300">🌑 この階層：【${deb.name}】${deb.desc}</div>` : '';
+      const legendHtml = `<div class="text-[10px] font-bold text-slate-300">🗺️ マスの見方：👹敵の姿 ❓イベント 🎁宝箱 ⛲泉 🚪ワープ 🕳️罠 🧙商人 🥚巣 ✖目的地 ▼現在地（壁のヒビはタップできるかも…）</div>`;
+      const fxNow = state.mapFx || { nodes: {}, used: {} };
+      const nodeIcon = (k, i, n) => {
+        const sp = fxNow.nodes[k + i];
+        if (sp && !fxNow.used[k + i]) return MAP_SPECIAL_INFO[sp].icon + ' ';
+        if (n.type === 'event') return '❓ ';
+        if (n.type === 'battle' && MONSTERS[n.monster] && MONSTERS[n.monster].isRare) return '❓✨ ';
+        return '';
+      };
       let nodeHtml = '';
       if (state.nodeState === 'start') {
         nodeHtml = `<div class="grimoire-card rounded-2xl p-4 text-center space-y-2.5 border-2 border-[#e5b84b]/60"><div class="text-xs font-bold text-amber-300">STEP 1 / STARTマス</div><h2 class="text-lg font-black">⚔️ ${f.start.name}</h2><button onclick="enterStartBattle()" class="gold-btn w-full py-3 rounded-xl text-sm">⚔️ 3Dバトル開始！</button></div>`;
       } else if (state.nodeState === 'choose_branch') {
-        nodeHtml = `<div class="grimoire-card rounded-2xl p-3.5 space-y-2 border-2 border-[#e5b84b]/60"><div class="text-center text-xs font-black text-amber-300">STEP 2 / 3分岐ルートを選択！</div>${['top', 'mid', 'bot'].map(k => `<button onclick="chooseBranch('${k}')" class="w-full text-left p-3 rounded-xl border-2 ${k === 'top' ? 'border-red-500/60 bg-red-950/30' : k === 'mid' ? 'border-sky-500/60 bg-sky-950/30' : 'border-emerald-500/60 bg-emerald-950/30'}"><div class="font-black text-sm">${f.branches[k].label}</div><div class="text-[11px] text-slate-200">${f.branches[k].nodes.map((n, i) => `${i + 1}. ${n.name}`).join(' ➔ ')}</div></button>`).join('')}</div>`;
+        nodeHtml = `<div class="grimoire-card rounded-2xl p-3.5 space-y-2 border-2 border-[#e5b84b]/60"><div class="text-center text-xs font-black text-amber-300">STEP 2 / 3分岐ルートを選択！</div>${['top', 'mid', 'bot'].map(k => `<button onclick="chooseBranch('${k}')" class="w-full text-left p-3 rounded-xl border-2 ${k === 'top' ? 'border-red-500/60 bg-red-950/30' : k === 'mid' ? 'border-sky-500/60 bg-sky-950/30' : 'border-emerald-500/60 bg-emerald-950/30'}"><div class="font-black text-sm">${f.branches[k].label}</div><div class="text-[11px] text-slate-200">${f.branches[k].nodes.map((n, i) => `${i + 1}. ${nodeIcon(k, i + 1, n)}${n.name}`).join(' ➔ ')}</div></button>`).join('')}</div>`;
       } else if (state.nodeState.startsWith('branch_')) {
         const step = parseInt(state.nodeState.split('_')[1], 10), b = f.branches[state.selectedBranch], n = b.nodes[step - 1];
-        nodeHtml = `<div class="grimoire-card rounded-2xl p-4 text-center space-y-2.5 border-2 border-[#e5b84b]/60"><div class="text-xs font-bold text-amber-300">${b.label}（${step}/${b.nodes.length}マス目・ボスまであと${b.nodes.length - step + 1}マス）</div><h2 class="text-lg font-black">${n.type === 'battle' ? '⚔️' : '✨'} ${n.name}</h2>${n.desc ? `<p class="text-xs text-emerald-300 font-bold">${n.desc}</p>` : ''}<button onclick="enterBranchNode(${step})" class="gold-btn w-full py-3 rounded-xl text-sm">${n.type === 'battle' ? '⚔️ 3Dバトル開始！' : '✨ イベントを実行！'}</button></div>`;
+        const spType = mapSpecialAt(state.selectedBranch, step);
+        const spInfo = spType ? MAP_SPECIAL_INFO[spType] : null;
+        const npcHere = fxNow.npcNode === state.selectedBranch + step && !fxNow.npcTalked && NPC_TYPES[fxNow.npcId];
+        nodeHtml = `<div class="grimoire-card rounded-2xl p-4 text-center space-y-2.5 border-2 border-[#e5b84b]/60"><div class="text-xs font-bold text-amber-300">${b.label}（${step}/${b.nodes.length}マス目・ボスまであと${b.nodes.length - step + 1}マス）</div><h2 class="text-lg font-black">${spInfo ? `${spInfo.icon} ${spInfo.name}` : `${n.type === 'battle' ? '⚔️' : '✨'} ${n.name}`}</h2>${spInfo ? `<p class="text-xs text-amber-200 font-bold">${n.name} に${spInfo.name}がある！</p>` : n.desc ? `<p class="text-xs text-emerald-300 font-bold">${n.desc}</p>` : ''}${npcHere ? `<button onclick="talkToMapNpc()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-black text-sm border-2 border-indigo-300">💬 ${NPC_TYPES[fxNow.npcId].icon} ${NPC_TYPES[fxNow.npcId].name} がいる！話しかける</button>` : ''}<button onclick="enterBranchNode(${step})" class="gold-btn w-full py-3 rounded-xl text-sm">${spInfo ? spInfo.btn : n.type === 'battle' ? '⚔️ 3Dバトル開始！' : '✨ イベントを実行！'}</button></div>`;
       } else {
         const boss = MONSTERS[f.boss === 'FINAL' ? state.resolvedFinalBoss : f.boss];
         nodeHtml = `<div class="grimoire-card rounded-2xl p-4 text-center space-y-3 border-2 border-red-500/70"><div class="text-xs font-bold text-red-300">👑 ボス直前エリア</div><h2 class="text-lg font-black">待ち受けるボス：${boss.name}</h2><div class="grid grid-cols-2 gap-2"><button onclick="switchTab('shop')" class="py-3 rounded-xl bg-emerald-800 font-black text-sm">🛒 ショップへ</button><button onclick="checkOathAndEnterBoss()" class="crimson-btn py-3 rounded-xl text-sm">👑 ボス戦へ！</button></div></div>`;
@@ -5414,7 +5982,7 @@
 
       return `
         <div class="space-y-3 fade-in">
-          <div><div class="text-xs font-black text-[#f3ce6d]">第${f.num}階層：${f.name}</div><div class="text-[11px] text-slate-300">${f.subtitle}</div>${debHtml}</div>
+          <div><div class="text-xs font-black text-[#f3ce6d]">第${f.num}階層：${f.name}</div><div class="text-[11px] text-slate-300">${f.subtitle}</div>${debHtml}${legendHtml}</div>
           ${gateHtml}
           ${guildHtml}
           ${npcHtml}
