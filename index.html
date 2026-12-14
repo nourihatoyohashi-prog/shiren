@@ -2853,7 +2853,7 @@
           hint: `例：${fb.answers.slice(0, 3).map(a => a.split('|')[0]).join('・')} など`, answer: fb.answers.slice(0, 8).map(a => a.split('|')[0]).join('・') + ' など' };
       }
       state.usedQuestIds.push(q.id);
-      b.currentQuest = q; b.questPhase = 'preview'; b.timedOut = false; b.coopTimedOut = false; b.timeoutWait = null; b.hintShown = false; b.memoryRevealed = false; b.memoryHidden = false; b.stopwatchRunning = false; b.stopwatchResult = null;
+      b.currentQuest = q; b.questPhase = 'preview'; b.timedOut = false; b.coopTimedOut = false; b.timeoutWait = null; b.answerDraft = ''; b.writtenAnswer = ''; b.selectedChoiceIdx = null; b.selectedChoiceText = ''; b.hintShown = false; b.memoryRevealed = false; b.memoryHidden = false; b.stopwatchRunning = false; b.stopwatchResult = null;
       const aliveIds = state.players.filter(p => p.hp > 0).map(p => p.id);
       const req = getRequiredCount(q.players);
       b.selectedRespondents = b.isSpecialOath ? [b.oathPlayerId] : (q.players === '全員' || req >= aliveIds.length) ? [...aliveIds] : [];
@@ -4102,7 +4102,7 @@
       const b = state.battle; if (!b?.currentQuest) return;
       if (b.selectedRespondents.length < getRequiredCount(b.currentQuest.players)) return showToast('指定人数の回答者を選んでください！', 'danger');
       AudioEngine.se('quest');
-      b.questPhase = 'open'; b.timedOut = false; b.coopTimedOut = false; b.timeoutWait = null; b.wrongRevealShown = false; b.revealKind = null; b.answerDraft = ''; b.mgSpectate = null;
+      b.questPhase = 'open'; b.timedOut = false; b.coopTimedOut = false; b.timeoutWait = null; b.wrongRevealShown = false; b.revealKind = null; b.answerDraft = ''; b.writtenAnswer = ''; b.selectedChoiceIdx = null; b.selectedChoiceText = ''; b.mgSpectate = null;
       b.pressureElapsed = 0; b.pressureLeft = 60; b.pressureCount = 0;
       if (b.currentQuest.fiveBomber) {
         const order = b.selectedRespondents.filter(id => state.players.find(p => p.id === id && p.hp > 0));
@@ -4142,6 +4142,33 @@
       if (b.currentQuest.mg) { setTimeout(() => startMinigame(), 120); if (typeof syncSendEvent === 'function') syncSendEvent({ type: 'mgStart' }); }
     }
 
+    // ===== 時間切れ・正解表示でも「書いた答え」を残して見比べられるようにする =====
+    function escAnswerText(t) {
+      return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    // 入力欄の現在値／同期ドラフトを state に確定保存する（全員の画面に同期される）
+    function captureWrittenAnswer() {
+      const b = state.battle; if (!b) return '';
+      const ti = document.getElementById('text-answer-input');
+      const v = ti ? ti.value : '';
+      if (v) b.writtenAnswer = v;
+      else if (b.answerDraft) b.writtenAnswer = b.answerDraft;
+      if (b.writtenAnswer) b.answerDraft = b.writtenAnswer;
+      return b.writtenAnswer || '';
+    }
+    function writtenAnswerHtml(b, showEmpty) {
+      const w = b.writtenAnswer || b.answerDraft || '';
+      const sel = b.selectedChoiceText || '';
+      const fbAns = (b.currentQuest?.fiveBomber && b.fiveBomber?.answers?.length)
+        ? `<div class="text-[11px] font-bold text-purple-800 mt-1">💣 揃っていた答え：${b.fiveBomber.answers.map(a => escAnswerText(a.text)).join('・')}</div>` : '';
+      if (!w && !sel && !fbAns) {
+        return showEmpty ? `<div class="bg-purple-100 border-2 border-purple-400 rounded-2xl p-3 text-center"><div class="text-[11px] font-black text-purple-700">✏️ 書いた答え</div><div class="text-sm font-black text-purple-900">（書いていなかった）</div></div>` : '';
+      }
+      const label = sel && !w ? '👉 選んだ答え' : '✏️ 書いた答え';
+      const body = sel && !w ? sel : w;
+      return `<div class="bg-purple-100 border-2 border-purple-500 rounded-2xl p-3 text-center"><div class="text-[11px] font-black text-purple-700">${label}（ロック中・書き直し不可）</div><div class="text-lg font-black text-purple-950 leading-snug break-words">「${escAnswerText(body)}」</div>${fbAns}</div>`;
+    }
+
     function startBattleTimer() {
       stopBattleTimer();
       const b = state.battle; if (!b || b.timerSec <= 0) return;
@@ -4159,6 +4186,7 @@
           stopBattleTimer();
           const b = state.battle;
           if (b.currentQuest && b.questPhase === 'open') {
+            captureWrittenAnswer(); // 時間切れ時点の入力を確定保存（表示は残し、入力はロック）
             if (b.currentQuest.fiveBomber) {
               explodeFiveBomber('時間切れ！導火線が燃え尽きた…');
             } else if (b.currentQuest.attr === '協力') {
@@ -4204,6 +4232,7 @@
     function revealTimeoutAnswer() {
       const b = state.battle;
       if (!b || b.questPhase !== 'timeout' || !b.currentQuest) return;
+      captureWrittenAnswer();
       AudioEngine.se('ui');
       b.questPhase = 'answer'; b.timeoutWait = 8; b.revealKind = 'timeout'; b.wrongRevealShown = true;
       saveState(); render();
@@ -4220,6 +4249,7 @@
     function showWrongReveal() {
       const b = state.battle;
       if (!b || !b.currentQuest) { onWrongButtonClicked(); return; }
+      captureWrittenAnswer();
       stopAllTimers();
       if (typeof closeMinigame === 'function') closeMinigame();
       b.wrongRevealShown = true; b.revealKind = 'wrong';
@@ -4312,7 +4342,7 @@
         return;
       }
       fb.answers.push({ pid: turnP ? turnP.id : null, text: matched });
-      b.answerDraft = '';
+      b.answerDraft = ''; b.writtenAnswer = '';
       AudioEngine.se('correct');
       if (fb.answers.length >= 5) {
         fb.done = true;
@@ -4334,6 +4364,7 @@
       const fb = b.fiveBomber;
       if (fb.passLeft <= 0) return showToast('🙅 パスはもう使えない！', 'danger');
       fb.passLeft -= 1; fb.passUsed = true;
+      b.answerDraft = ''; b.writtenAnswer = '';
       const turnP = fiveBomberTurnPlayer(b);
       AudioEngine.se('ui');
       showToast(`🙅 ${turnP ? turnP.name : ''} がパス！次の人へ…`, 'info');
@@ -4342,6 +4373,7 @@
     }
     function explodeFiveBomber(reason) {
       const b = state.battle; if (!b?.fiveBomber || b.fiveBomber.done) return;
+      captureWrittenAnswer();
       b.fiveBomber.done = true; b.fiveBomber.exploded = true;
       stopBattleTimer(); stopPressureTimer();
       AudioEngine.se('explosion');
@@ -4363,9 +4395,9 @@
         <div class="text-base sm:text-lg font-black text-center">「${q.fbTopic}」を5つ答えよ！</div>
         <div class="flex gap-1.5">${chips}</div>
         <div class="flex items-center justify-between gap-2 bg-red-100 border border-red-400 rounded-xl px-2.5 py-1.5"><span class="text-[11px] font-black text-red-900">🎯 次は ${turnP ? turnP.avatar + turnP.name : ''} の番（あと${5 - fb.answers.length}つ）</span><span class="text-[10px] font-bold text-red-700">🙅 パス残り${fb.passLeft}回</span></div>
-        <div id="spectate-draft" class="text-[11px] font-black text-purple-800 ${b.answerDraft ? '' : 'hidden'}">✏️ 入力中：「${b.answerDraft || ''}」</div>
+        <div id="spectate-draft" class="text-[11px] font-black text-purple-800 ${b.answerDraft ? '' : 'hidden'}">✏️ 入力中：「${escAnswerText(b.answerDraft || '')}」</div>
         ${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}
-        <div class="flex gap-1.5"><input id="text-answer-input" placeholder="${turnP ? turnP.name : ''}の答えを入力" class="flex-1 bg-white border-2 border-red-600 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeFiveBomber()" class="px-3 py-2.5 rounded-xl bg-red-700 text-white font-black text-xs">💣 回答！</button></div>
+        ${fb.done ? `<div class="flex gap-1.5"><input id="text-answer-input" disabled readonly value="${escAnswerText(b.writtenAnswer || b.answerDraft || '')}" placeholder="（書いていなかった）" class="flex-1 min-w-0 bg-amber-50 border-4 border-purple-500 rounded-xl px-3 py-2.5 text-base font-black text-purple-950 cursor-not-allowed" /><button disabled class="px-3 py-2.5 rounded-xl bg-slate-500 text-white font-black text-xs cursor-not-allowed opacity-50 grayscale">💣 回答！</button></div><div class="text-[11px] font-black text-purple-800 text-center">✏️ 書いた答え（ロック中・書き直し不可）</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="${turnP ? turnP.name : ''}の答えを入力" class="flex-1 bg-white border-2 border-red-600 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeFiveBomber()" class="px-3 py-2.5 rounded-xl bg-red-700 text-white font-black text-xs">💣 回答！</button></div>`}
         <button onclick="passFiveBomber()" ${fb.passLeft <= 0 ? 'disabled' : ''} class="w-full py-2.5 rounded-xl ${fb.passLeft > 0 ? 'bg-amber-600 text-white' : 'bg-slate-400 text-slate-200'} font-black text-sm">🙅 パス（残り${fb.passLeft}回）</button>
         <div class="text-[10px] font-bold text-slate-600 text-center">間違い・重複・時間切れで爆発💥　5つ揃えば追加ダメージ！（パスなし+2／パスあり+1）</div>
       </div>`;
@@ -4506,7 +4538,7 @@
     // =========================================================================
     // 10. ANSWER RESOLUTION, BODYGUARD PROMPT & HIDDEN DUNGEON FLOW
     // =========================================================================
-    function revealAnswerPhase() { stopAllTimers(); if (typeof closeMinigame === 'function') closeMinigame(); AudioEngine.se('ui'); if (!state.battle) return; state.battle.questPhase = 'answer'; state.battle.coopTimedOut = false; saveState(); render(); }
+    function revealAnswerPhase() { captureWrittenAnswer(); stopAllTimers(); if (typeof closeMinigame === 'function') closeMinigame(); AudioEngine.se('ui'); if (!state.battle) return; state.battle.questPhase = 'answer'; state.battle.coopTimedOut = false; saveState(); render(); }
 
     function applyTurnPostStatus(respondents, pStr) {
       state.players.forEach(p => { p.fatigued = false; });
@@ -5559,8 +5591,9 @@
           return;
         }
         if (m.type === 'answerDraft') {
-          if (state.battle && state.battle.questPhase === 'open') {
+          if (state.battle && (state.battle.questPhase === 'open' || state.battle.questPhase === 'timeout')) {
             state.battle.answerDraft = String(m.value || '');
+            if (state.battle.questPhase === 'timeout') state.battle.writtenAnswer = state.battle.answerDraft;
             const el = document.getElementById('spectate-draft');
             if (el) { el.textContent = state.battle.answerDraft ? `✏️ 入力中：「${state.battle.answerDraft}」` : ''; el.classList.toggle('hidden', !state.battle.answerDraft); }
             saveState();
@@ -5740,7 +5773,8 @@
               if (ti1 && draft) ti1.value = draft;
               if (keep) {
                 const el = document.getElementById(keep.id);
-                if (el) { el.value = keep.value; el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.ss, keep.se); } catch (e) {} }
+                if (el && !el.disabled) { el.value = keep.value; el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.ss, keep.se); } catch (e) {} }
+                else if (el && keep.value) el.value = keep.value; // ロック中でも書いた答えは表示したまま
               }
               if (typeof syncBgm === 'function') syncBgm();
               syncSetStatus(first ? `✅ 部屋 ${code} と同期できました！` : syncStatusMsg, 'connected', first);
@@ -5813,20 +5847,25 @@
         try { syncConns[0].send(JSON.stringify({ type: 'action', code: judgeCode, textValue: e.target.value })); } catch (err) {}
       } else if (state.battle?.currentQuest?.fiveBomber) judgeFiveBomber(); else judgeTextAnswer();
     }, true);
-    let _draftLast = 0;
+    let _draftLast = 0, _draftTimer = null;
     document.addEventListener('input', e => {
       if (e.target.id !== 'text-answer-input') return;
-      const now = Date.now();
-      if (now - _draftLast < 400) return;
-      _draftLast = now;
-      if (syncRole === 'guest') {
-        try { syncConns[0].send(JSON.stringify({ type: 'answerDraft', value: e.target.value })); } catch (err) {}
-      } else if (state.battle && state.battle.questPhase === 'open') {
-        state.battle.answerDraft = e.target.value;
-        const el = document.getElementById('spectate-draft');
-        if (el) { el.textContent = e.target.value ? `✏️ 入力中：「${e.target.value}」` : ''; el.classList.toggle('hidden', !e.target.value); }
-        saveState();
-      }
+      if (!state.battle || state.battle.questPhase !== 'open') return;
+      const value = e.target.value;
+      state.battle.answerDraft = value; // ローカルは毎打鍵で保持（時間切れ時に消えない）
+      const el = document.getElementById('spectate-draft');
+      if (el) { el.textContent = value ? `✏️ 入力中：「${value}」` : ''; el.classList.toggle('hidden', !value); }
+      const flush = () => {
+        _draftLast = Date.now(); _draftTimer = null;
+        if (!state.battle || (state.battle.questPhase !== 'open' && state.battle.questPhase !== 'timeout')) return;
+        if (state.battle.questPhase === 'timeout') state.battle.writtenAnswer = state.battle.answerDraft || '';
+        if (syncRole === 'guest') {
+          try { syncConns[0].send(JSON.stringify({ type: 'answerDraft', value: state.battle.answerDraft || '' })); } catch (err) {}
+        } else saveState();
+      };
+      const wait = 400 - (Date.now() - _draftLast);
+      if (wait <= 0) flush();
+      else if (!_draftTimer) _draftTimer = setTimeout(flush, wait); // 最後の数文字も必ず送る
     }, true);
     document.addEventListener('change', e => {
       if (syncRole !== 'guest' || !e.target.id) return;
@@ -5846,6 +5885,9 @@
     function judgeChoice(qid, idx) {
       if (!state.battle || state.battle.questPhase !== 'open') return showToast('⏰ 時間切れのため回答はロックされています', 'danger');
       const c = QUIZ_CHOICES[qid]; if (!c) return;
+      state.battle.selectedChoiceIdx = idx;
+      state.battle.selectedChoiceText = c.options[idx] || '';
+      saveState(); // 選んだ選択肢を全員の画面へ同期
       const ok = idx === c.correct;
       showToast(ok ? '⭕ 正解！' : `❌ 不正解… 正解は「${c.options[c.correct]}」`, ok ? 'success' : 'danger');
       setTimeout(() => { if (ok) resolveAnswer(true); else onWrongButtonClicked(); }, 650);
@@ -5860,6 +5902,7 @@
       if (b.questPhase !== 'open') return showToast('⏰ 時間切れのため回答はロックされています', 'danger');
       const q = b.currentQuest;
       const input = document.getElementById('text-answer-input')?.value || '';
+      if (input) { b.writtenAnswer = input; b.answerDraft = input; }
       if (!input.trim()) return showToast('答えを入力してください', 'danger');
       const ni = normalizeAnswer(input);
       const core = normalizeAnswer(q.answer.split(/[（(／/]/)[0]);
@@ -5892,10 +5935,21 @@
       if (btn) btn.textContent = '🔴 聞き取り中…';
       showToast('🎤 答えを声で言ってください', 'info');
       rec.onresult = e => {
-        if (!state.battle || state.battle.questPhase !== 'open') { if (btn) btn.textContent = '🎤 音声'; return showToast('⏰ 時間切れのため回答はロックされています', 'danger'); }
         const text = e.results[0][0].transcript;
+        if (!state.battle || state.battle.questPhase !== 'open') {
+          // 時間切れ後に聞き取りが返ってきても、言った答えは表示だけ残す（判定はしない）
+          if (btn) btn.textContent = '🎤 音声';
+          if (state.battle && state.battle.questPhase === 'timeout') {
+            state.battle.writtenAnswer = text; state.battle.answerDraft = text;
+            if (typeof syncRole !== 'undefined' && syncRole === 'guest') {
+              try { syncConns[0].send(JSON.stringify({ type: 'answerDraft', value: text })); } catch (err) {}
+            } else { saveState(); render(); }
+          }
+          return showToast(`⏰ 時間切れのため回答はロックされています（聞き取り：「${text}」）`, 'danger');
+        }
         const input = document.getElementById('text-answer-input');
         if (input) input.value = text;
+        state.battle.writtenAnswer = text; state.battle.answerDraft = text;
         if (btn) btn.textContent = '🎤 音声';
         showToast(`聞き取りました：「${text}」`, 'success');
         const judgeCode = state.battle?.currentQuest?.fiveBomber ? 'judgeFiveBomber()' : 'judgeTextAnswer()';
@@ -6056,10 +6110,11 @@
           else if (b.memoryHidden && b.questPhase !== 'answer') qBody = `<div class="bg-[#12101b] text-amber-300 rounded-xl p-4 text-center space-y-1.5"><div class="text-xs font-black">🌑 暗幕で隠しました！記憶を頼りにボードへ！</div><button onclick="state.battle.memoryHidden=false;render();" class="text-[10px] underline text-slate-400">緊急再表示</button></div>`;
         }
         const swHtml = q.isStopwatch ? `<div class="bg-[#12101b] text-white rounded-xl p-2.5 text-center space-y-1.5"><div class="text-xs text-amber-300 font-bold">⏱️ 伏せストップウォッチ（目標：${q.targetSec}秒）</div><div class="text-xl font-black">${b.stopwatchRunning ? '🙈 計測中…' : b.stopwatchResult ? `${b.stopwatchResult} 秒！` : '待機中'}</div><button onclick="toggleBlindStopwatch()" class="${b.stopwatchRunning ? 'crimson-btn' : 'emerald-btn'} px-5 py-1.5 rounded-xl text-xs">${b.stopwatchRunning ? '⏹️ ストップ！' : '▶️ スタート'}</button></div>` : '';
-        const lockedControls = QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5 opacity-50 grayscale">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button disabled class="py-2.5 px-2 rounded-xl bg-slate-500 text-white font-black text-xs border-2 border-slate-700 cursor-not-allowed">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? '' : `<div class="flex gap-1.5 opacity-50 grayscale"><input id="text-answer-input" disabled placeholder="時間切れ（入力できません）" class="flex-1 bg-slate-200 border-2 border-slate-500 rounded-xl px-3 py-2.5 text-sm font-bold cursor-not-allowed" /><button disabled class="px-3 py-2.5 rounded-xl bg-slate-500 text-white font-black text-xs cursor-not-allowed">🎤 音声</button><button disabled class="px-3 py-2.5 rounded-xl bg-slate-500 text-white font-black text-xs cursor-not-allowed">🤖 AI判定</button></div>`;
+        const writtenNow = b.writtenAnswer || b.answerDraft || '';
+        const lockedControls = QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => b.selectedChoiceIdx === i ? `<button disabled class="py-2.5 px-2 rounded-xl bg-amber-300 text-amber-950 font-black text-xs border-4 border-rose-600 cursor-not-allowed">👉 ${'ABCD'[pos]}. ${op}<span class="block text-[10px]">選んだ答え</span></button>` : `<button disabled class="py-2.5 px-2 rounded-xl bg-slate-500 text-white font-black text-xs border-2 border-slate-700 cursor-not-allowed opacity-50 grayscale">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' && !q.fiveBomber ? '' : `<div class="flex gap-1.5"><input id="text-answer-input" disabled readonly value="${escAnswerText(writtenNow)}" placeholder="（書いていなかった）" class="flex-1 min-w-0 bg-amber-50 border-4 border-purple-500 rounded-xl px-3 py-2.5 text-base font-black text-purple-950 cursor-not-allowed" /><button disabled class="px-3 py-2.5 rounded-xl bg-slate-500 text-white font-black text-xs cursor-not-allowed opacity-50 grayscale">🎤 音声</button><button disabled class="px-3 py-2.5 rounded-xl bg-slate-500 text-white font-black text-xs cursor-not-allowed opacity-50 grayscale">🤖 AI判定</button></div>`;
         const respNames = b.selectedRespondents.map(id => { const p = state.players.find(x => x.id === id); return p ? `${p.avatar}${p.name}` : ''; }).join('・');
-        const spectateBar = (b.questPhase === 'open' && respNames) ? `<div class="flex items-center justify-between gap-2 bg-indigo-100 border border-indigo-300 rounded-xl px-2.5 py-1.5"><span class="text-[11px] font-black text-indigo-900">🎯 回答者：${respNames}</span><span class="text-[10px] font-bold text-indigo-700">👀 みんなで見守ろう</span></div><div id="spectate-draft" class="text-[11px] font-black text-purple-800 ${b.answerDraft ? '' : 'hidden'}">✏️ 入力中：「${b.answerDraft || ''}」</div>` : '';
-        phaseHtml = (q.fiveBomber && b.questPhase === 'open') ? fiveBomberHtml(q, b) : (q.mg && b.questPhase === 'open') ? mgPhaseHtml(q, b) : `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${spectateBar}${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl bg-indigo-700 text-white font-black text-xs border-2 border-[#1e1b2e]">${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `${b.coopTimedOut ? `<div class="bg-rose-600 text-white rounded-xl p-2.5 text-center text-sm font-black animate-pulse">⏰ 時間切れ！実演を止めてね</div>` : ''}<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね${b.coopTimedOut ? '（「答えを見る」から⭕/❌で判定）' : ''}</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : b.questPhase === 'timeout' ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-xl font-black text-rose-700">⏰ 時間切れ！</div><div class="text-xs font-bold text-rose-700">回答はロックされました。書いた答えを確認してから正解を見よう</div></div>${lockedControls}<button onclick="revealTimeoutAnswer()" class="w-full py-3.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-base">👁️ 正解を見る</button>` : b.timeoutWait != null ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-sm font-black text-rose-700">${b.revealKind === 'wrong' ? '❌ 不正解…正解は…' : '⏰ 時間切れ！正解は…'}</div><div class="text-2xl font-black leading-snug">${q.answer}</div><div class="text-xs font-bold text-rose-700">みんなで正解・不正解を確認してね（あと${b.timeoutWait}秒で自動で進みます）</div></div><button onclick="proceedAfterTimeout()" class="w-full crimson-btn py-3.5 rounded-xl text-base">▶️ 次へ進む</button>` : `<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
+        const spectateBar = (b.questPhase === 'open' && respNames) ? `<div class="flex items-center justify-between gap-2 bg-indigo-100 border border-indigo-300 rounded-xl px-2.5 py-1.5"><span class="text-[11px] font-black text-indigo-900">🎯 回答者：${respNames}</span><span class="text-[10px] font-bold text-indigo-700">👀 みんなで見守ろう</span></div><div id="spectate-draft" class="text-[11px] font-black text-purple-800 ${b.answerDraft ? '' : 'hidden'}">✏️ 入力中：「${escAnswerText(b.answerDraft || '')}」</div>` : '';
+        phaseHtml = (q.fiveBomber && b.questPhase === 'open') ? fiveBomberHtml(q, b) : (q.mg && b.questPhase === 'open') ? mgPhaseHtml(q, b) : `<div class="parchment rounded-2xl p-3.5 space-y-2.5"><div class="flex items-center justify-between border-b border-amber-300 pb-1.5"><span class="font-black text-sm">${q.title}</span>${q.time > 0 ? `<span id="battle-timer-val" class="text-base font-black text-rose-700">${b.timerSec}秒</span>` : `<span class="text-xs font-bold">無制限</span>`}</div>${spectateBar}${qBody}${swHtml}${b.hintShown ? `<div class="bg-emerald-100 border border-emerald-500 text-emerald-950 rounded-xl p-2 text-xs font-bold">⚖️ ヒント：${q.hint}</div>` : ''}${b.questPhase === 'open' ? `${QUIZ_CHOICES[q.id] ? `<div class="grid grid-cols-2 gap-1.5">${(state.floor === 3 && !state.hiddenRun ? QUIZ_CHOICES[q.id].options.map((op, i) => [op, i]).sort((a, b2) => ((a[1] * 7 + b.turn * 3) % 5) - ((b2[1] * 7 + b.turn * 3) % 5)) : QUIZ_CHOICES[q.id].options.map((op, i) => [op, i])).map(([op, i], pos) => `<button onclick="judgeChoice('${q.id}', ${i})" class="py-2.5 px-2 rounded-xl ${b.selectedChoiceIdx === i ? 'bg-amber-300 text-amber-950 border-4 border-rose-600' : 'bg-indigo-700 text-white border-2 border-[#1e1b2e]'} font-black text-xs">${b.selectedChoiceIdx === i ? '👉 ' : ''}${'ABCD'[pos]}. ${op}</button>`).join('')}</div>` : q.attr === '協力' ? `${b.coopTimedOut ? `<div class="bg-rose-600 text-white rounded-xl p-2.5 text-center text-sm font-black animate-pulse">⏰ 時間切れ！実演を止めてね</div>` : ''}<div class="text-center text-xs font-black text-purple-800">🤝 協力問題：みんなで判断してね${b.coopTimedOut ? '（「答えを見る」から⭕/❌で判定）' : ''}</div>` : `<div class="flex gap-1.5"><input id="text-answer-input" placeholder="答えを入力" class="flex-1 bg-white border-2 border-amber-700 rounded-xl px-3 py-2.5 text-sm font-bold" /><button id="voice-answer-btn" onclick="startVoiceAnswer()" class="px-3 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">🎤 音声</button><button onclick="judgeTextAnswer()" class="px-3 py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs">🤖 AI判定</button></div>`}<button onclick="revealAnswerPhase()" class="w-full py-2.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-sm">👁️ 答えを見る</button>` : b.questPhase === 'timeout' ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-1"><div class="text-xl font-black text-rose-700">⏰ 時間切れ！</div><div class="text-xs font-bold text-rose-700">回答はロックされました（書き直し不可）。書いた答えを確認してから正解を見よう</div></div>${writtenAnswerHtml(b, true)}${lockedControls}<button onclick="revealTimeoutAnswer()" class="w-full py-3.5 rounded-xl bg-[#2b1d12] text-[#f3ce6d] font-black text-base">👁️ 正解を見る</button>` : b.timeoutWait != null ? `<div class="bg-rose-100 border-4 border-rose-600 rounded-2xl p-4 text-center space-y-2"><div class="text-sm font-black text-rose-700">${b.revealKind === 'wrong' ? '❌ 不正解…見比べてみよう' : '⏰ 時間切れ！見比べてみよう'}</div><div class="grid grid-cols-2 gap-2 items-stretch">${writtenAnswerHtml(b, true)}<div class="bg-emerald-100 border-2 border-emerald-600 rounded-2xl p-3 text-center"><div class="text-[11px] font-black text-emerald-700">💡 正解</div><div class="text-lg font-black text-emerald-950 leading-snug break-words">${q.answer}</div></div></div>${QUIZ_CHOICES[q.id] ? lockedControls : ''}<div class="text-xs font-bold text-rose-700">みんなで正解・不正解を確認してね（あと${b.timeoutWait}秒で自動で進みます）</div></div><button onclick="proceedAfterTimeout()" class="w-full crimson-btn py-3.5 rounded-xl text-base">▶️ 次へ進む</button>` : `${writtenAnswerHtml(b, false)}<div class="bg-amber-100 border-2 border-amber-600 rounded-xl p-2.5 text-xs font-black">💡 正解：${q.answer}</div><div class="grid grid-cols-2 gap-2"><button onclick="resolveAnswer(true)" class="emerald-btn py-3 rounded-xl text-sm">⭕ 正解！（攻撃！）</button><button onclick="onWrongButtonClicked()" class="crimson-btn py-3 rounded-xl text-sm">❌ 不正解（反撃…）</button></div>`}</div>`;
       }
 
       return `
